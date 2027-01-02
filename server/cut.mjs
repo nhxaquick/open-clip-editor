@@ -98,7 +98,24 @@ export function captionsAss(parts,segments,caption,{width,height}){
   return `{\\pos(${cx},${cy})${extra}${first?'\\fscx86\\fscy86\\t(0,85,\\fscx108\\fscy108)\\t(85,170,\\fscx100\\fscy100)':''}${first||last?`\\fad(${first?50:0},${last?60:0})`:''}}`;
  };
  segments.forEach((s,i)=>{const shift=offset-s.start,limit=offset+(s.end-s.start);
-  for(const g of captionGroups(parts[i]||[],{per:c.words,edits:caption.edits||{},upper:c.upper})){
+  for(const g of captionGroups(parts[i]||[],{per:c.words,edits:caption.edits||{},upper:c.upper,vary:c.motion==='amber'})){
+   if(c.motion==='amber'){
+    const end=Math.min(limit,g.end+shift),n=g.words.length;
+    const split=n<=2?{sm1:[],big:g.words,sm2:[]}:n===3?{sm1:g.words.slice(0,2),big:g.words.slice(2),sm2:[]}:n===4?{sm1:g.words.slice(0,2),big:g.words.slice(2,3),sm2:g.words.slice(3)}:{sm1:g.words.slice(0,2),big:g.words.slice(2,4),sm2:g.words.slice(4)};
+    const rows=[
+     split.sm1.length?{ws:split.sm1,dy:split.sm2.length?-m.line*1.05:-m.line*.62,fs:68,col:base,skew:''}:null,
+     {ws:split.big,dy:split.sm1.length&&!split.sm2.length?m.line*.38:0,fs:120,col:hot,skew:'\\fax-0.16'},
+     split.sm2.length?{ws:split.sm2,dy:m.line*1.02,fs:68,col:base,skew:''}:null,
+    ].filter(Boolean);
+    for(const row of rows){
+     const a=Math.max(offset,(row.ws[0]===g.words[0]?g.start:row.ws[0].start)+shift);if(end-a<.05)continue;
+     const py=Math.round(cy+row.dy),txt=row.ws.map(w=>w.text).join(' ');
+     const pop=row.skew?`\\fscx${Math.round(row.fs*1.16)}\\fscy${Math.round(row.fs*1.16)}\\t(0,220,\\fscx${row.fs}\\fscy${row.fs})`:`\\fscx${row.fs}\\fscy${row.fs}`;
+     if(c.style==='glow')lines.push(`Dialogue: 0,${assTime(a)},${assTime(end)},Glow,,0,0,0,,{\\pos(${cx},${py})${row.skew}\\fscx${row.fs}\\fscy${row.fs}\\3c${row.col}\\blur14\\fad(140,110)}${txt}`);
+     lines.push(`Dialogue: 1,${assTime(a)},${assTime(end)},Cap,,0,0,0,,{\\c${row.col}\\pos(${cx},${py})${row.skew}${pop}\\blur10\\t(0,190,\\blur0)\\fad(140,110)}${txt}`);
+    }
+    continue;
+   }
    const mode=c.style==='mix'?['clean','stair','ink','gold'][gi++%4]:null;
    if((c.motion==='blur'||mode==='stair')&&g.words.length>=2){
     const end=Math.min(limit,g.end+shift),slot=(k,len)=>{

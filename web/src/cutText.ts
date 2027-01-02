@@ -35,7 +35,7 @@ export async function textLayer(texts:TextItem[],width:number,height:number):Pro
  drawTexts(ctx,shown,width,height);return canvas.toDataURL('image/png');
 }
 
-export type CaptionLook={font:string;size:number;color:string;highlight:string;style:'outline'|'box'|'shadow'|'glow'|'mix';boxColor:string;upper:boolean;words:number;motion?:'none'|'fade'|'pop'|'slide'|'blur';x:number;y:number};
+export type CaptionLook={font:string;size:number;color:string;highlight:string;style:'outline'|'box'|'shadow'|'glow'|'mix';boxColor:string;upper:boolean;words:number;motion?:'none'|'fade'|'pop'|'slide'|'blur'|'amber';x:number;y:number};
 type CaptionNow={group:{words:{text:string}[]};active:number}|null;
 /**
  * Draws the caption on screen the way libass will (server/cut.mjs captionsAss): same em size, line height (the font's
