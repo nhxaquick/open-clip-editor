@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';import {zodOutputFormat} from '@anthropic-ai/sdk/helpers/zod';import {z} from 'zod';
-import {dropProfanity} from './moments.mjs';import {titleCase} from './selection.mjs';import {unsupportedNames} from './people.mjs';import {shapeTitle,stripEmoji,normalizeTemplateMeta} from './context.mjs';
+import {dropProfanity} from './moments.mjs';import {titleCase} from './selection.mjs';import {unsupportedNames} from './people.mjs';import {shapeTitle,stripEmoji,normalizeTemplateMeta} from './context.mjs';import {geminiKeys} from './env.mjs';
 // AI writes YouTube packaging from what was actually said in the clip; local code re-enforces YouTube's hard limits.
 const MODEL='claude-opus-5-5';
 const Draft=z.object({
@@ -61,7 +61,7 @@ const OPEN_PROVIDERS={
 };
 /** Ollama's address: OLLAMA_HOST ("localhost:11434" or a full URL), else Ollama Cloud with a key, else this computer. */
 export function ollamaBase(env=process.env){const host=String(env.OLLAMA_HOST||'').trim().replace(/\/+$/,'').replace(/\/v1$/,'');if(host)return /^https?:\/\//.test(host)?host:`http://${host.replace(/^0\.0\.0\.0/,'localhost')}`;return env.OLLAMA_API_KEY?'https://ollama.com':'http://localhost:11434';}
-const providerReady=(p,env)=>p.ready?p.ready(env):!!env[p.key];
+const providerReady=(p,env)=>p.ready?p.ready(env):p.key==='GEMINI_API_KEY'?geminiKeys(env).length>0:!!env[p.key];
 const modelsOf=(p,env)=>[...new Set([p.model(env),...p.fallbacks(env)])];
 const hasClaude=env=>!!(env.ANTHROPIC_API_KEY||env.ANTHROPIC_AUTH_TOKEN);
 /** Providers to try in order; a busy or rate-limited one hands over to the next. */
@@ -76,7 +76,7 @@ const busy=message=>Object.assign(new Error(message),{busy:true});
 async function askOpenProvider(id,{schema,system,user,env,fetchImpl,retryDelays,timeout,model}){
  const p=OPEN_PROVIDERS[id],shape=JSON.stringify(z.toJSONSchema(schema));let response,temperature=.8,jsonRetry=false;model||=p.model(env);
  for(let attempt=0;;attempt++){
-  const url=typeof p.url==='function'?p.url(env):p.url,key=env[p.key];
+  const url=typeof p.url==='function'?p.url(env):p.url,keys=p.key==='GEMINI_API_KEY'?geminiKeys(env):[env[p.key]],key=keys[attempt%Math.max(1,keys.length)];
   try{response=await fetchImpl(url,{method:'POST',signal:AbortSignal.timeout(timeout),headers:{...(key?{Authorization:`Bearer ${key}`}:{}),'Content-Type':'application/json'},body:JSON.stringify({model,temperature,response_format:{type:'json_object'},messages:[{role:'system',content:`${system}\n\nReply with ONLY a JSON object matching this schema:\n${shape}`},{role:'user',content:user}]})});}
   catch{throw busy(p.offline?.(env)||`Could not reach ${p.label}. Check your internet connection.`);}
   // Free tiers: wait out a short rate-limit hint once; retry overloaded (5xx) replies with backoff.

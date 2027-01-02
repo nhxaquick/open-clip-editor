@@ -6,8 +6,13 @@ import fs from 'node:fs';import path from 'node:path';import dotenv from 'dotenv
 import {ROOT} from './config.mjs';
 
 export const AI_KEYS=[['GEMINI_API_KEY','Gemini'],['GROQ_API_KEY','Groq'],['OLLAMA','Ollama'],['ANTHROPIC_API_KEY','Claude'],['OPENAI_API_KEY','OpenAI']];
+/** Collect all Gemini API keys from GEMINI_API_KEY, GEMINI_API_KEYS (comma-separated) and GEMINI_API_KEY_1..N. */
+export function geminiKeys(env=process.env){
+ const raw=[env.GEMINI_API_KEY,env.GEMINI_API_KEYS,...Object.keys(env).filter(k=>/^GEMINI_API_KEY_\d+$/.test(k)).sort((a,b)=>Number(a.split('_').pop())-Number(b.split('_').pop())).map(k=>env[k])];
+ return [...new Set(raw.flatMap(v=>String(v||'').split(/[\s,;]+/)).map(s=>s.trim()).filter(Boolean))];
+}
 // Ollama needs no key on this computer: it counts as set up with a model, a host or a cloud key.
-const aiReady=(key,env)=>key==='OLLAMA'?!!String(env.OLLAMA_API_KEY||env.OLLAMA_MODEL||env.OLLAMA_HOST||'').trim():!!String(env[key]||'').trim();
+const aiReady=(key,env)=>key==='GEMINI_API_KEY'?geminiKeys(env).length>0:key==='OLLAMA'?!!String(env.OLLAMA_API_KEY||env.OLLAMA_MODEL||env.OLLAMA_HOST||'').trim():!!String(env[key]||'').trim();
 const fromFile=new Set();let seen='',status={file:null,encoding:null,problems:[],keys:{}};
 
 /** Text of a .env file in any of the encodings Windows editors save. */

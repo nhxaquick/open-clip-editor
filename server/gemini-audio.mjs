@@ -4,6 +4,7 @@ import path from 'node:path';
 import { run } from './process.mjs';
 import { CACHE } from './config.mjs';
 import { writeJsonAtomic } from './atomic.mjs';
+import { geminiKeys } from './env.mjs';
 
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -24,8 +25,8 @@ async function sliceAudioBase64(sourceAudio, { start, end }, signal) {
   }
 }
 
-/** Transcribe one segment [start, end] with Gemini audio understanding; returns word entries in stream time. */
-async function transcribeSegment(sourceAudio, seg, language, { key, model, signal }) {
+/** Transcribe one segment [start, end] with Gemini audio understanding (rotates across multiple keys on quota/429). */
+async function transcribeSegment(sourceAudio, seg, language, { keys, model, signal }) {
   const data = await sliceAudioBase64(sourceAudio, seg, signal);
   const dur = +(seg.end - seg.start).toFixed(3);
   const langHint = language === 'km' ? 'Khmer (ភាសាខ្មែរ). Use proper complete Khmer words and natural spelling, never split syllables.' : language && language !== 'auto' ? `language "${language}"` : 'the spoken language';
@@ -36,17 +37,24 @@ async function transcribeSegment(sourceAudio, seg, language, { key, model, signa
     'If there is no speech, return {"segments":[]}.',
   ].join(' ');
 
-  const res = await fetch(`${GEMINI_API}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
-    method: 'POST',
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90_000)]) : AbortSignal.timeout(90_000),
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'audio/mp3', data } }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
-    }),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body?.error?.message || `Gemini request failed (${res.status})`);
+  let body = null;
+  let lastErr = null;
+  for (const key of keys) {
+    const res = await fetch(`${GEMINI_API}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90_000)]) : AbortSignal.timeout(90_000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'audio/mp3', data } }] }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
+      }),
+    });
+    body = await res.json().catch(() => ({}));
+    if (res.ok) { lastErr = null; break; }
+    lastErr = new Error(body?.error?.message || `Gemini request failed (${res.status})`);
+    if (![429, 500, 502, 503, 504].includes(res.status)) throw lastErr;
+  }
+  if (lastErr) throw lastErr;
   const raw = body?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
   let parsed;
   try { parsed = JSON.parse(raw); } catch { throw new Error('Gemini returned invalid JSON'); }
@@ -76,8 +84,8 @@ async function transcribeSegment(sourceAudio, seg, language, { key, model, signa
 
 /** Transcribe `segments` via Gemini, update `transcript.json` inside those ranges, and return words per segment. */
 export async function geminiCutWords(job, folder, segments, { signal } = {}) {
-  const key = String(process.env.GEMINI_API_KEY || '').trim();
-  if (!key) throw Object.assign(new Error('Add GEMINI_API_KEY to .env to use Gemini AI transcription'), { status: 409 });
+  const keys = geminiKeys();
+  if (!keys.length) throw Object.assign(new Error('Add GEMINI_API_KEY to .env to use Gemini AI transcription'), { status: 409 });
   const sourceAudio = fs.existsSync(path.join(folder, 'audio.wav')) ? path.join(folder, 'audio.wav') : job.sourcePath;
   if (!sourceAudio || !fs.existsSync(sourceAudio)) throw Object.assign(new Error('Audio source not found'), { status: 404 });
 
@@ -85,7 +93,7 @@ export async function geminiCutWords(job, folder, segments, { signal } = {}) {
   const language = job.options?.language || 'auto';
   const parts = [];
   for (const seg of segments) {
-    parts.push(await transcribeSegment(sourceAudio, seg, language, { key, model, signal }));
+    parts.push(await transcribeSegment(sourceAudio, seg, language, { keys, model, signal }));
   }
 
   // Merge updated words into transcript.json for the transcribed ranges so exports use them automatically.
