@@ -29,7 +29,7 @@ export const PRESETS={
  shorts:[
   {id:'cam-top',name:'Gaming · Cam 34% / Game 66%',camOut:[0,0,1,.34],gameOut:[0,.34,1,.66],camOnTop:true,cardStyle:false,camHidden:false},
   {id:'podcast-50',name:'Podcast · 2 Cameras 50/50',camOut:[.03,.025,.94,.465],gameOut:[.03,.51,.94,.465],camOnTop:true,cardStyle:true,camHidden:false},
-  {id:'podcast-single',name:'Podcast · Single Card',camOut:[.03,.025,.94,.465],gameOut:[.03,.22,.94,.56],camOnTop:true,cardStyle:true,camHidden:true},
+  {id:'podcast-single',name:'Podcast · Single Card',camOut:[.03,.025,.94,.465],gameOut:[.03,.20,.94,.60],camOnTop:true,cardStyle:true,camHidden:true},
   {id:'cam-corner',name:'Gaming · Cam in corner',camOut:[.05,.04,.44,.17],gameOut:[0,0,1,1],camOnTop:true,cardStyle:false,camHidden:false},
  ],
  video:[
