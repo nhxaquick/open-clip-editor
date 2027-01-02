@@ -1,11 +1,11 @@
-import fs from 'node:fs';import path from 'node:path';import {renderClip} from './render.mjs';import {run,probe,filterScriptArgs} from './process.mjs';import {ROOT} from './config.mjs';import {publicationMetadata,sourceName} from './context.mjs';import {laugh,strong,clipCue,clamp,maskProfanity,loudness,cueSums,categoryScores} from './moments.mjs';import {streamPeople,clipPeople} from './people.mjs';import {localTitles,titleCase} from './selection.mjs';import {writeClipBatchAI,metadataProviders} from './metadata-ai.mjs';import {pickHook} from './titles.mjs';
+import fs from 'node:fs';import path from 'node:path';import {renderClip} from './render.mjs';import {run,probe,filterScriptArgs} from './process.mjs';import {ROOT} from './config.mjs';import {publicationMetadata,sourceName} from './context.mjs';import {laugh,strong,clipCue,clamp,maskProfanity,loudness,cueSums,categoryScores} from './moments.mjs';import {streamPeople,clipPeople} from './people.mjs';import {localTitles,titleCase} from './selection.mjs';import {writeClipBatchAI,metadataProviders} from './metadata-ai.mjs';import {pickHook} from './titles.mjs';import {textIn} from './utils.mjs';
 // Stream summary: score every sentence-aligned window of a long stream as a fun, worth-it or clippable moment,
 // keep the best ones spread across the stream in story order, then render them into one video.
 export const SUMMARY_FORMATS={
  video:{minSeg:12,maxSeg:45,targets:[300,600,900,1200],defaultTarget:600,maxTotal:3600},
  shorts:{minSeg:6,maxSeg:15,targets:[30,60,90,180],defaultTarget:60,maxTotal:180}
 };
-export const CATEGORY_LABELS={funny:'FUN MOMENT',highlight:'WORTH IT',clippable:'CLIP THIS'};
+const CATEGORY_LABELS={funny:'FUN MOMENT',highlight:'WORTH IT',clippable:'CLIP THIS'};
 // The moment's on-screen title: its most expressive sentence (a reaction, laugh or question), not just the first one.
 function bestLine(text){const lines=text.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean),rate=s=>(strong.test(s)?3:0)+(laugh.test(s)?3:0)+(clipCue.test(s)?2:0)+(/[!?]$/.test(s)?1:0)+(s.length>=12&&s.length<=60?2:s.length<12?-1:0);const line=maskProfanity(lines.reduce((a,b)=>rate(b)>rate(a)?b:a,lines[0]||'Best moment'));return line.length<=80?line:line.slice(0,81).replace(/\s+\S*$/,'')+'…';}
 
@@ -65,7 +65,6 @@ export function summaryMetadata(job,summary){
  return {...base,title,description:lines.join('\n').replace(/[<>]/g,'').slice(0,4900),tags:[...new Set([...(base.tags||[]),'highlights','stream highlights','best moments'])].slice(0,20)};
 }
 
-const textIn=(words,a,b)=>words.filter(w=>w.end>a&&w.start<b).map(w=>w.text).join(' ');
 /** Who-did-what titles for summary moments: local first, then one batched AI request when a key is set. */
 export async function nameMoments(job,moments,transcript,stream,{env=process.env,fetchImpl}={}){
  const words=transcript.words||[],cues=cueSums(words);

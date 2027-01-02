@@ -5,12 +5,12 @@
 // later (paste the link again for the newer part) or its moments are re-picked.
 import fs from 'node:fs';import path from 'node:path';import {WORK} from './config.mjs';import {clamp} from './moments.mjs';import {loadYouTubeChat} from './youtube-chat.mjs';
 
-export const CHAT_URL='wss://irc-ws.chat.twitch.tv:443';
-export const CHAT_DIR=path.join(WORK,'chat');
+const CHAT_URL='wss://irc-ws.chat.twitch.tv:443';
+const CHAT_DIR=path.join(WORK,'chat');
 /** Viewers see the stream a few seconds late and then type: a chat spike points about 6 s before itself. */
 export const CHAT_DELAY=6;
 const MAX_HOURS=24,QUIET_STOP=45*60*1000;
-export const chatFile=(id,dir=CHAT_DIR)=>path.join(dir,`twitch-${String(id).replace(/[^\w-]/g,'')}.jsonl`);
+const chatFile=(id,dir=CHAT_DIR)=>path.join(dir,`twitch-${String(id).replace(/[^\w-]/g,'')}.jsonl`);
 
 /** The text of a PRIVMSG line from Twitch IRC, or null. */
 export function privmsg(line){const m=/^(?:@\S+ )?:\S+ PRIVMSG #\S+ :(.*)$/.exec(line);return m?m[1].slice(0,200):null;}
@@ -61,7 +61,7 @@ export function chatSignal(messages,secs){const out=new Float32Array(secs+1);if(
 }
 
 /** The broadcast a job's chat belongs to: Twitch past broadcasts only (the VOD id). */
-export const chatId=job=>job?.source?.type==='twitch'&&job.source.kind==='video'&&job.source.id?String(job.source.id):null;
+const chatId=job=>job?.source?.type==='twitch'&&job.source.kind==='video'&&job.source.id?String(job.source.id):null;
 /** A project's chat: recorded Twitch chat, or a YouTube stream's chat replay stored with the project (server/youtube-chat.mjs). */
 export const jobChat=(job,folder)=>job?.source?.type==='youtube'?(folder?loadYouTubeChat(folder):[]):loadChat(chatId(job));
 /**

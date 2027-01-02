@@ -4,7 +4,7 @@
 import {randomUUID} from 'node:crypto';import {dropProfanity} from './moments.mjs';import {PLAY_MAX} from './selection.mjs';
 
 /** Clip titles are often keyboard mash ("rsetdryftgyhuiojipokp", "hcmmcgcgg"); those are not used. */
-export function looksLikeWords(title){
+function looksLikeWords(title){
  const tokens=String(title||'').toLowerCase().match(/\p{L}+/gu)||[];if(!tokens.length)return false;
  const vowels=t=>(t.match(/[aeiouy]/g)||[]).length;
  return tokens.every(t=>t.length<=14&&!/[^aeiouy]{5,}/.test(t)&&(t.length<5||vowels(t)/t.length>=.15))&&(tokens.length>1||tokens[0].length<=10);

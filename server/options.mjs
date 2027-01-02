@@ -1,7 +1,7 @@
 import {EDIT_TEMPLATES,captionFont} from './templates.mjs';
 import {validBox,SPLIT_MIN,SPLIT_MAX} from './stack.mjs';import {stripLinks} from './onscreen.mjs';
 export const MUSIC_NAME=/^(?!\.)[\w ().,'&-]{1,120}\.(?:mp3|wav|m4a|aac|ogg|flac)$/i;
-export const RETIRED_TEMPLATES=['impact','podcast','explain','story','gaming'];
+const RETIRED_TEMPLATES=['impact','podcast','explain','story','gaming'];
 export function validateOptions(input={}){
  if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Invalid options');
  // Retired templates (no reference video): saved projects keep their stored look as a custom edit.

@@ -8,13 +8,13 @@
 import {maskProfanity} from './moments.mjs';
 const isMain=s=>!s.kind||s.kind==='main';
 const HYPE=/^(yes+|yeah+|yep|no+|nah+|nope|not|what+|bro+|oh+|yo+|wait|stop|chat|bruh|huh|why|how|who|look|ayo|dang|damn|wow|crazy|insane)$/i,NEGATIVE=/^(no+|nah+|nope|not|stop|what+|why|huh|damn|dang)$/i;
-export const TINTS=['#39FF14','#FF1E56'];
+const TINTS=['#39FF14','#FF1E56'];
 // One skull-ending beat: the 808 in meme/skull-808 hits every 0.58 s (103 BPM), as on the reference.
-export const SKULL_BEAT=.58;
+const SKULL_BEAT=.58;
 /** Source time → output time on the main pass; dead air removed by pause trimming snaps to the next kept speech. */
 export function toOutput(t,edl){const mains=edl.filter(isMain),seg=mains.find(s=>t>=s.start&&t<=s.end);if(seg)return seg.outputStart+t-seg.start;const next=mains.find(s=>s.start>t);return next?next.outputStart:mains.at(-1)?.outputEnd??0;}
 /** Output times where the edit jumps over removed source (pause trimming, owner cuts) between two main segments. */
-export function cutPoints(edl){const out=[];for(let i=1;i<edl.length;i++){const a=edl[i-1],b=edl[i];if(isMain(a)&&isMain(b)&&b.start-a.end>.05)out.push(b.outputStart);}return out;}
+function cutPoints(edl){const out=[];for(let i=1;i<edl.length;i++){const a=edl[i-1],b=edl[i];if(isMain(a)&&isMain(b)&&b.start-a.end>.05)out.push(b.outputStart);}return out;}
 const spaced=(list,gap,taken=[])=>{const out=[];for(const t of list.sort((a,b)=>a-b))if([...out,...taken].every(x=>Math.abs(x-t)>=gap))out.push(t);return out;};
 /**
  * Every automatic meme effect for one clip, in output seconds:

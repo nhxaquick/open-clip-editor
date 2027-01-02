@@ -8,9 +8,8 @@
 // The transcript records `coverage`; a moment added by hand outside it is transcribed on demand (ensureTranscribed).
 import fs from 'node:fs';import path from 'node:path';
 import {run} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';import {writeJsonAtomic} from './atomic.mjs';
-import {pickClips} from './selection.mjs';import {streamPeople} from './people.mjs';import {loadCrowd,crowdFile} from './twitch-clips.mjs';
+import {pickClips} from './selection.mjs';import {streamPeople} from './people.mjs';import {loadCrowd,crowdFile} from './twitch-clips.mjs';import {posNum as num} from './utils.mjs';
 
-const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:d;};
 export const FAST_AFTER=num(process.env.SCAN_FAST_AFTER_MINUTES,120)*60;
 /** Seconds of context kept around each candidate: setup before, reaction after, and room to trim. */
 export const PAD_BEFORE=25,PAD_AFTER=15;
@@ -46,7 +45,7 @@ async function draftPass({audio,draftFile,folder,model,options,duration,signal,u
  * Split windows into groups of about equal length. One Whisper process does not use this CPU well:
  * measured with small.en on three 10-minute stretches, three processes of 4 threads took 267 s against 361 s for one.
  */
-export const FINAL_PARTS=3;
+const FINAL_PARTS=3;
 export function balancedGroups(regions,parts=FINAL_PARTS){
  if(parts<=1||covered(regions)<600)return [regions];const groups=Array.from({length:parts},()=>[]),load=new Array(parts).fill(0);
  // Longest window first, into the least loaded group; each group then runs in stream order.

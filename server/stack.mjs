@@ -50,7 +50,7 @@ export function stackFilters({camBox,gameBox,top,bottom,zooms=[],face=null,style
  * Find the facecam in a clip's source range, cached per clip and range. `file` is the video to read (a full-quality
  * section for long streams) and `shift` its start in source time.
  */
-export async function detectFacecam({file,shift=0,start,end,out,signal,runWorker=run}){
+async function detectFacecam({file,shift=0,start,end,out,signal,runWorker=run}){
  try{const saved=JSON.parse(fs.readFileSync(out,'utf8'));if(saved.start===start&&saved.end===end)return saved;}catch{}
  const tmp=out.replace(/\.json$/,'.tmp.json');
  await runWorker(PYTHON,[path.join(ROOT,'workers/facecam.py'),file,tmp,'--start',String(Math.max(0,start-shift)),'--end',String(end-shift)],{signal,timeout:10*60*1000,logFile:out.replace(/\.json$/,'.log')});
@@ -84,7 +84,7 @@ export async function clipFacecam(job,folder,clip,{signal,detect=detectFacecam}=
  * project (facecam-stream.json); a clip whose own detection found the streamer's steady face but not the borders
  * reuses that box when the face sits inside it (seen on real GTA clips where the border hid behind busy footage).
  */
-export function withStreamCam(folder,found){
+function withStreamCam(folder,found){
  const file=path.join(folder,'facecam-stream.json');let saved=null;try{saved=JSON.parse(fs.readFileSync(file,'utf8'));}catch{}
  if(found?.found&&found.method==='edges'&&validBox(found.box)&&(!saved||(found.edgeScore||0)>(saved.edgeScore||0))){fs.writeFileSync(file,JSON.stringify({box:found.box,edgeScore:found.edgeScore||0}));return found;}
  const f=found?.face,b=saved?.box;
@@ -95,7 +95,7 @@ export function withStreamCam(folder,found){
 // ---- Reaction zooms ("Cam Split" template) ------------------------------------------------------------------
 // Clip channels open on the streamer's reaction and cut tighter on the face for the big reactions. A full-screen cam
 // would upscale a ~260 px tall webcam about 7x, so the cam panel itself cuts in on the face (about 1.4x) instead.
-export const OPEN_ZOOM=1.2,REACTION=1.5;
+const OPEN_ZOOM=1.2,REACTION=1.5;
 export {ZOOM,zoomBox};
 const HYPE=/^(yes+|yeah+|no+|nah+|what+|bro+|oh+|wait|stop|chat|bruh|ayo|wow|crazy|insane|let'?s|go+|omg|why|how)$/i;
 

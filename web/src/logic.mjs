@@ -10,8 +10,11 @@ export function saveTweaks(id,value,template,storage=globalThis.localStorage){if
 // Meme-only effects are off unless the chosen template turns them on (mirrors server/templates.mjs).
 const TEMPLATE_RESET={revealFx:false,cutFlash:false,tintFlashes:false,skullEnding:false,actionLabels:false,hookReveal:'pop',hookPosition:'top',rawClip:false};
 export function withTemplate(value,template,{remember=true,storage=globalThis.localStorage}={}){const saved=remember?loadTweaks(storage)[template.id]||{}:{};const tweaks=Object.fromEntries(Object.entries(saved).filter(([k])=>k in template.settings));return {...value,...TEMPLATE_RESET,...template.settings,...tweaks,editTemplate:template.id};}
-// Editor clock: m:ss.s under an hour, h:mm:ss.s above.
-export function clock(t){if(!Number.isFinite(t)||t<0)t=0;const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=(t%60).toFixed(1).padStart(4,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`;}
+// Editor clock: m:ss.s under an hour, h:mm:ss.s above (pass decimals=0 for whole seconds).
+export function clock(t,decimals=1){if(!Number.isFinite(t)||t<0)t=0;const v=decimals===0?Math.round(t):t,h=Math.floor(v/3600),m=Math.floor(v%3600/60),s=decimals?(v%60).toFixed(decimals).padStart(decimals+3,'0'):String(Math.floor(v%60)).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`;}
+export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+export const busy=j=>['queued','running','exporting'].includes(j.status);
+export function isTyping(el){if(!el)return false;if(el.isContentEditable||el.tagName==='TEXTAREA'||el.tagName==='SELECT')return true;return el.tagName==='INPUT'&&!/^(checkbox|radio|range|button|file|color)$/.test(el.type);}
 export function parseClock(text){const parts=String(text).trim().split(':');if(!parts[0]||parts.length>3||parts.some(p=>!/^\d+(\.\d+)?$/.test(p)))return NaN;return parts.reduce((total,p)=>total*60+Number(p),0);}
 export const CATEGORY_INFO={funny:{label:'Fun moment',className:'is-fun'},highlight:{label:'Worth it',className:'is-worth'},clippable:{label:'Clip this',className:'is-clip'}};
 // Clips that have a current export and can be posted or downloaded.

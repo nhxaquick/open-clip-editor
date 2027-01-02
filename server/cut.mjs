@@ -10,14 +10,14 @@ import {ensureTranscribed} from './scan.mjs';import {PYTHON,ROOT} from './config
 import {cropFraction,mapFaceTrack,cropCenterExpression} from './framing.mjs';
 import {ensureCardMask} from './card-mask.mjs';
 
-export const CUT_FORMATS={
+const CUT_FORMATS={
  video:{width:1920,height:1080,label:'Landscape 16:9'},
  shorts:{width:1080,height:1920,label:'Portrait 9:16'},
 };
 /** Export quality is the short side in pixels, in either orientation. */
-export const CUT_QUALITIES={720:{crf:21,preset:'veryfast',label:'720p HD'},1080:{crf:19,preset:'veryfast',label:'1080p Full HD'},1440:{crf:18,preset:'faster',label:'1440p 2K'},2160:{crf:17,preset:'faster',label:'2160p 4K'}};
+const CUT_QUALITIES={720:{crf:21,preset:'veryfast',label:'720p HD'},1080:{crf:19,preset:'veryfast',label:'1080p Full HD'},1440:{crf:18,preset:'faster',label:'1440p 2K'},2160:{crf:17,preset:'faster',label:'2160p 4K'}};
 export function cutSize(format,quality=1080){const base=CUT_FORMATS[format],k=Number(quality)/1080,even=v=>Math.round(v*k/2)*2;return {width:even(base.width),height:even(base.height)};}
-export const CUT_LIMITS={segments:50,min:.5,total:3*3600,overlayBytes:4e6};
+const CUT_LIMITS={segments:50,min:.5,total:3*3600,overlayBytes:4e6};
 const PNG=Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);
 
 /** Camera + gameplay layout: source boxes (shares of the source frame) and where each goes (shares of the output). */

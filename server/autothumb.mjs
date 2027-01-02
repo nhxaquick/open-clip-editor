@@ -40,7 +40,7 @@ export function gameLabel(job={}){
 }
 
 /** Head-and-shoulders box around a face ([x,y,w,h] shares): 4.5 face widths wide, face about a third from the top. */
-export function aroundFace([fx,fy,fw,fh]){
+function aroundFace([fx,fy,fw,fh]){
  const w=Math.min(1,fw*4.5),h=Math.min(1,fh*3.4),x=Math.max(0,Math.min(1-w,fx+fw/2-w/2)),y=Math.max(0,Math.min(1-h,fy-fh*.8));
  return [x,y,w,h].map(v=>+v.toFixed(4));
 }

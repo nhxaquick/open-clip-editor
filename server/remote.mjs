@@ -8,12 +8,11 @@
 // the light copy's audio (workers/align.py); captions and cuts then land on the same frames as before.
 import fs from 'node:fs';import path from 'node:path';
 import {run,probe} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';import {writeJsonAtomic} from './atomic.mjs';
-import {importYouTube,FORMAT as YOUTUBE_FULL} from './ingest.mjs';import {explainRefusal,updateMayHelp,updateDownloader} from './ytdlp.mjs';import {prepareAudio} from './audio.mjs';import {PLATFORMS} from './sources.mjs';
+import {importYouTube,FORMAT as YOUTUBE_FULL} from './ingest.mjs';import {explainRefusal,updateMayHelp,updateDownloader} from './ytdlp.mjs';import {prepareAudio} from './audio.mjs';import {PLATFORMS} from './sources.mjs';import {posNum as num} from './utils.mjs';
 
-const num=(v,d)=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:d;};
 export const PROXY_AFTER=num(process.env.SOURCE_PROXY_AFTER_MINUTES,90)*60;
-export const PROXY_HEIGHT=Math.round(Math.min(720,Math.max(160,num(process.env.SOURCE_PROXY_HEIGHT,360))));
-export const MAX_SOURCE_HOURS=30;
+const PROXY_HEIGHT=Math.round(Math.min(720,Math.max(160,num(process.env.SOURCE_PROXY_HEIGHT,360))));
+const MAX_SOURCE_HOURS=30;
 /** Seconds of extra footage kept on each side of a downloaded section, so an alignment shift still covers the clip. */
 export const SECTION_PAD=8;
 const MIN_CONFIDENCE=.35,MAX_SHIFT=SECTION_PAD-1;
@@ -41,7 +40,7 @@ function selector(platform,mode,height,section=1080){
 /** Pick how to import: a light copy for long streams, the whole file otherwise. Clip links are always downloaded whole. */
 export function importMode(source,duration){return source.kind!=='clip'&&duration>PROXY_AFTER?'proxy':'full';}
 /** Rough bytes on disk, for the free-space check: light copies run ~0.7 Mb/s, full 1080p60 up to ~9.5 Mb/s, plus 16 kHz speech audio. */
-export function estimateBytes(mode,duration){return duration*((mode==='proxy'?720_000:9_500_000)/8+32_000);}
+function estimateBytes(mode,duration){return duration*((mode==='proxy'?720_000:9_500_000)/8+32_000);}
 
 function liveReason(info){
  const status=info.live_status||'';
@@ -50,7 +49,7 @@ function liveReason(info){
  if(status==='post_live')return 'This stream just ended and is still being processed. Try again in a few minutes.';
  return '';
 }
-export function sourceInfoFrom(info,source){
+function sourceInfoFrom(info,source){
  const chapters=(info.chapters||[]).filter(c=>Number.isFinite(c.start_time)&&Number.isFinite(c.end_time)&&c.end_time>c.start_time).slice(0,200).map(c=>({start:c.start_time,end:c.end_time,title:String(c.title||'').slice(0,120)}));
  return {platform:source.type,kind:source.kind||'video',uploader:info.uploader||info.channel||info.creator||'',channel:info.channel||info.uploader||'',uploaderId:info.uploader_id||info.channel_id||'',tags:(info.tags||[]).slice(0,20),categories:(info.categories||[]).slice(0,5).map(String),chapters,timestamp:Number.isFinite(info.timestamp)?info.timestamp:null,webpageUrl:info.webpage_url||source.url};
 }
@@ -81,13 +80,13 @@ export function gone(message=''){
  return null;
 }
 /** True when the project's source is taller than wide (the light copy keeps the stream's shape). */
-export const portraitJob=job=>Number(job.metadata?.height)>Number(job.metadata?.width);
-export const LIVE_PLATFORMS=['youtube','twitch'];
+const portraitJob=job=>Number(job.metadata?.height)>Number(job.metadata?.width);
+const LIVE_PLATFORMS=['youtube','twitch'];
 // YouTube streams that just ended ("post_live", still processing) keep the same fragments, so they import the same way.
 const isLiveNow=info=>!!info.is_live||info.live_status==='is_live'||info.live_status==='post_live';
 
 /** Run workers/live_grab.py. Returns {start, duration, elapsed}, or null when the stream is not live anymore. */
-export async function grabLive(remote,file,{from=null,to=null,height=1080,threads=8,signal,runCommand=run,logFile,onProgress,infoFile}={}){
+async function grabLive(remote,file,{from=null,to=null,height=1080,threads=8,signal,runCommand=run,logFile,onProgress,infoFile}={}){
  file=path.resolve(file);
  let done=null,error=null;
  const args=[path.join(ROOT,'workers','live_grab.py'),remote.url,file,'--platform',remote.platform,'--height',String(height),'--threads',String(threads),'--node',process.execPath,...(from!==null?['--from',String(from)]:[]),...(to!==null?['--to',String(to)]:[]),...(infoFile?['--info',infoFile]:[])];
@@ -97,7 +96,7 @@ export async function grabLive(remote,file,{from=null,to=null,height=1080,thread
 }
 
 /** A Twitch channel's in-progress past broadcast: {source, info}. Explains offline channels and channels that keep no broadcasts. */
-export async function currentBroadcast(channel,{signal,runCommand=run,inspect=inspectSource}={}){
+async function currentBroadcast(channel,{signal,runCommand=run,inspect=inspectSource}={}){
  const name=channel.id;let vod=null;
  try{const r=await runCommand(PYTHON,[...BASE(),'--flat-playlist','-I','1','--print','url',`https://www.twitch.tv/${name}/videos?filter=archives&sort=time`],{signal,timeout:120000});vod=String(r.stdout).match(/twitch\.tv\/videos\/(\d{6,14})/)?.[1]||null;}
  catch(e){if(signal?.aborted)throw new Error('Job cancelled');}
@@ -174,7 +173,7 @@ export async function zeroStart(file,{signal,runCommand=run}={}){
 const indexFile=folder=>path.join(folder,'hires','sections.json');
 export function readSections(folder){try{const list=JSON.parse(fs.readFileSync(indexFile(folder),'utf8'));return Array.isArray(list)?list.filter(s=>s&&typeof s.file==='string'&&fs.existsSync(path.join(folder,'hires',s.file))):[];}catch{return [];}}
 /** A section well below the stream's own quality (short side under 720p, or under the source when that is lower). */
-export const lowQuality=(job,s)=>{const want=Math.min(720,Number(job.remote?.sourceHeight)||720),side=Math.min(Number(s.width)||0,Number(s.height)||0);return side>0&&side<want;};
+const lowQuality=(job,s)=>{const want=Math.min(720,Number(job.remote?.sourceHeight)||720),side=Math.min(Number(s.width)||0,Number(s.height)||0);return side>0&&side<want;};
 const covers=(s,start,end)=>s.start<=start+1e-3&&s.end>=end-1e-3;
 // At the very start of a stream, an aligned section begins a few frames in (seen: 0.1 s): nothing exists before
 // that, so a section starting within half a second covers a moment that starts at 0.
@@ -201,7 +200,7 @@ export async function alignSection({folder,file,expected,runCommand=run,signal})
  * Video frames ffmpeg actually reads from `file` versus frames stored in it. A wrong edit list (seen in YouTube live
  * sections) hides most frames: the file plays its sound over a missing picture and renders fail. Null when unknown.
  */
-export async function sectionFrames(file,{signal}={}){
+async function sectionFrames(file,{signal}={}){
  const count=async extra=>{const r=await run('ffprobe',['-v','error',...extra,'-select_streams','v:0','-count_packets','-show_entries','stream=nb_read_packets','-of','csv=p=0',file],{signal,timeout:3*60*1000});const n=Number(String(r.stdout).trim());if(!Number.isFinite(n))throw new Error('unreadable');return n;};
  try{return {read:await count([]),stored:await count(['-ignore_editlist','1'])};}catch(e){if(signal?.aborted)throw e;return null;}
 }

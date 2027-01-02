@@ -9,7 +9,7 @@ const Draft=z.object({
  tags:z.array(z.string()).describe('8-15 relevant search tags'),
  rationale:z.string().describe('One or two sentences on why this packaging should perform, for the creator')
 });
-export const WHO_DID_WHAT=`Titles say WHO did WHAT, matching the actual video, like top clip channels:
+const WHO_DID_WHAT=`Titles say WHO did WHAT, matching the actual video, like top clip channels:
   "Kai Cenat Gets Scared By A Fake Spider", "Speed Climbs A Pole On Stream", "Duke Dennis Roasts Kai's Costume".
   Pattern: <Person> <does/gets/reacts…> <specific thing>, Title Case, 4-9 words, at most 60 characters.
   Use only the people listed for that clip (the host is always allowed). Use the name fans use (e.g. "Speed", "Kai Cenat"). If nobody is listed, use a neutral subject such as "Streamer" — never guess a name.
@@ -148,7 +148,7 @@ const BatchClip=z.object({
 });
 const Batch=z.preprocess(v=>Array.isArray(v)?{clips:v}:v?.clip&&!v.clips?{clips:[v.clip]}:v,z.object({clips:z.array(BatchClip)}));
 // Meme-edit labels narrate what the speaker does, the way clip editors write *GETS FAT*; they must come from the clip's own words.
-export const LABEL_RULE='Action labels: also return 1-4 labels naming a physical action or reveal that the speaker says or plainly shows by their own words (like GETS FAT, RUNS, FALLS, SHOWS PHONE), 1-3 words each, never an opinion, name or insult; each with `after`, copied exactly from the transcript: the 2-5 consecutive words spoken just before it happens. Return no labels when nothing physical happens.';
+const LABEL_RULE='Action labels: also return 1-4 labels naming a physical action or reveal that the speaker says or plainly shows by their own words (like GETS FAT, RUNS, FALLS, SHOWS PHONE), 1-3 words each, never an opinion, name or insult; each with `after`, copied exactly from the transcript: the 2-5 consecutive words spoken just before it happens. Return no labels when nothing physical happens.';
 export function batchPrompt({format='shorts',sourceTitle,contextText,sourceUrl,clips}){
  const lines=[`Write packaging for ${clips.length} clip${clips.length>1?'s':''} cut from one livestream, each as a YouTube ${format==='video'?'regular video (16:9)':'Short (vertical)'}.`,`Source stream: ${clean(sourceTitle)||'unknown'}`];
  if(contextText)lines.push(`Creator's context: ${clean(contextText)}`);if(sourceUrl)lines.push(`Credit link for descriptions: ${sourceUrl}`);

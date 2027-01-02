@@ -19,7 +19,7 @@ export const CUT_FONTS=[
 export const cutFont=id=>CUT_FONTS.find(f=>f.id===id)||CUT_FONTS[0];
 
 /** Caption look: like a text item (font, size as a share of the video width, colours, outline/box/shadow, position), plus the spoken word's highlight and how many words show at once. */
-export const CAPTION_DEFAULT={font:'anton',size:.075,color:'#ffffff',highlight:'#ffe600',style:'outline',boxColor:'#000000',upper:true,words:3,motion:'none',x:.5,y:.7};
+const CAPTION_DEFAULT={font:'anton',size:.075,color:'#ffffff',highlight:'#ffe600',style:'outline',boxColor:'#000000',upper:true,words:3,motion:'none',x:.5,y:.7};
 export const CAPTION_PRESETS=[
  {id:'bold',name:'Bold pop',look:{font:'anton',size:.08,color:'#ffffff',highlight:'#ffe600',style:'outline',upper:true,words:3,motion:'pop'}},
  {id:'khmer-long',name:'Khmer long',look:{font:'kantumruy',size:.052,color:'#ffffff',highlight:'#ffe600',style:'outline',upper:false,words:8,motion:'fade'}},

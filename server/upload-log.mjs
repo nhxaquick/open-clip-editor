@@ -5,8 +5,8 @@ const titleKey=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').tr
 const videoKey=url=>{const m=String(url||'').match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:String(url||'');};
 /** Seconds two source ranges share, as a share of the shorter one. */
 const overlap=(a,b)=>{const shared=Math.min(a.end,b.end)-Math.max(a.start,b.start),shorter=Math.min(a.end-a.start,b.end-b.start);return shared>0&&shorter>0?shared/shorter:0;};
-export const REPEAT_OVERLAP=.5;
-export async function fileFingerprint(file){const hash=createHash('sha256');for await(const part of fs.createReadStream(file))hash.update(part);return hash.digest('hex');}
+const REPEAT_OVERLAP=.5;
+async function fileFingerprint(file){const hash=createHash('sha256');for await(const part of fs.createReadStream(file))hash.update(part);return hash.digest('hex');}
 export class UploadLog{
  constructor(file){this.file=file;fs.mkdirSync(path.dirname(file),{recursive:true});}
  list(){try{const data=JSON.parse(fs.readFileSync(this.file,'utf8'));return Array.isArray(data.uploads)?data.uploads:[];}catch{return [];}}
@@ -20,7 +20,7 @@ export class UploadLog{
   for(const e of list){if(name&&titleKey(e.title)===name)return {entry:e,reason:'the same title'};}
   return null;}
 }
-export const repeatMessage=({entry,reason})=>`Skipped: this repeats ${reason} already uploaded${entry.uploadedAt?` on ${entry.uploadedAt.slice(0,10)}`:''}${entry.url?` (${entry.url})`:''}. Use “Upload anyway” if you really want a second copy.`;
+const repeatMessage=({entry,reason})=>`Skipped: this repeats ${reason} already uploaded${entry.uploadedAt?` on ${entry.uploadedAt.slice(0,10)}`:''}${entry.url?` (${entry.url})`:''}. Use “Upload anyway” if you really want a second copy.`;
 /**
  * Wrap a YouTube client so every upload is checked against the log first and recorded once it finishes.
  * `describe(source)` fills in the clip's stream range and source link from the project, when it still exists.

@@ -4,19 +4,14 @@ import path from 'node:path';
 import {createHash,randomBytes} from 'node:crypto';
 import {CACHE} from './config.mjs';
 import {writeJsonAtomic} from './atomic.mjs';
+import {readJson} from './utils.mjs';
 
 const API='https://open.tiktokapis.com';
 const SCOPES=['user.info.basic','video.upload'];
 const UPLOAD_WINDOW=60*60*1000;
 const CHUNK=10_000_000;
 
-function read(file){
- try{return JSON.parse(fs.readFileSync(file,'utf8'));}
- catch(error){
-  if(error.code==='ENOENT')return null;
-  throw new Error('A local TikTok settings file could not be read.');
- }
-}
+const read=file=>readJson(file,error=>{if(error.code==='ENOENT')return null;throw new Error('A local TikTok settings file could not be read.');});
 function save(file,data){
  fs.mkdirSync(path.dirname(file),{recursive:true});
  writeJsonAtomic(file,data,{mode:0o600});

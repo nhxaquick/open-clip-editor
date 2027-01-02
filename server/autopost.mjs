@@ -5,7 +5,7 @@
 // are skipped by the upload log, and YouTube's upload quota (about 6 uploads a day) is respected by daily batches.
 import fs from 'node:fs';import path from 'node:path';import {writeJsonAtomic} from './atomic.mjs';import {probe} from './process.mjs';import {publicationMetadata} from './context.mjs';
 
-export const AUTOPOST_DEFAULTS={enabled:false,postNow:2,times:['12:00','18:00','21:00'],maxScheduled:9,titleStyle:'hook',madeForKids:false,skipWarnings:true};
+const AUTOPOST_DEFAULTS={enabled:false,postNow:2,times:['12:00','18:00','21:00'],maxScheduled:9,titleStyle:'hook',madeForKids:false,skipWarnings:true};
 export function validateAutopost(input={}){const s={...AUTOPOST_DEFAULTS,...input};
  if(typeof s.enabled!=='boolean'||typeof s.skipWarnings!=='boolean')throw new Error('Invalid auto-post switch');
  if(s.madeForKids!==false&&s.madeForKids!==true)throw new Error('Choose whether these Shorts are made for kids');
@@ -14,7 +14,7 @@ export function validateAutopost(input={}){const s={...AUTOPOST_DEFAULTS,...inpu
  if(!Array.isArray(s.times)||!s.times.length||s.times.length>6||s.times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)))throw new Error('Choose 1–6 daily release times (HH:MM)');
  if(!['hook','standard'].includes(s.titleStyle))throw new Error('Invalid title style');
  return {enabled:s.enabled,postNow:s.postNow,times:[...new Set(s.times)].sort(),maxScheduled:s.maxScheduled,titleStyle:s.titleStyle,madeForKids:s.madeForKids,skipWarnings:s.skipWarnings};}
-export const autopostFile=root=>path.join(root,'posting','autopost.json');
+const autopostFile=root=>path.join(root,'posting','autopost.json');
 export function loadAutopost(root){try{return validateAutopost(JSON.parse(fs.readFileSync(autopostFile(root),'utf8')));}catch{return {...AUTOPOST_DEFAULTS};}}
 export function saveAutopost(root,input){const s=validateAutopost(input);fs.mkdirSync(path.dirname(autopostFile(root)),{recursive:true});writeJsonAtomic(autopostFile(root),s);return s;}
 
@@ -24,7 +24,7 @@ const EMOJI=[[/\b(cooked|took an? L|L\b|crashed out|fail|wrecks?|crash\w*|strugg
 function titleTags(description,host,game=''){const tags=[...new Set([...(game?[game]:[]),...(String(description).match(/#[\p{L}\p{N}_]+/gu)||[]).map(t=>t.toLowerCase())].filter(t=>t!=='#shorts'))];
  const h=host?`#${String(host).toLowerCase().replace(/[^\p{L}\p{N}_]/gu,'')}`:'';return [...(h&&h.length>1?[h]:[]),...tags.filter(t=>t!==h)].slice(0,2);}
 /** The game hashtag when the stream says which game (GTA 6 for now). */
-export const gameTag=text=>/\bgta\s*(?:6|vi)\b/i.test(String(text||''))?'#gta6':'';
+const gameTag=text=>/\bgta\s*(?:6|vi)\b/i.test(String(text||''))?'#gta6':'';
 /** "Jynxzi got cooked by the driving 💀 #jynxzi #gta6": the specific on-screen hook, one emoji, two hashtags (≤ 100 chars). */
 export function hookTitle(clip,meta,host,game=''){const hook=String(clip.settings?.hookText||clip.hook||'').replace(/\s+/g,' ').trim();if(hook.split(' ').length<3)return null;
  const emoji=EMOJI.find(([re])=>re.test(hook))?.[1]||'😭',base=`${hook[0].toUpperCase()}${hook.slice(1)} ${emoji}`;let title=base;

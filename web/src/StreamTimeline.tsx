@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Loader2,Plus,Shuffle,ZoomIn,ZoomOut,Laugh,Flame,Scissors} from 'lucide-react';
 import type {Job,Clip} from './types';
+import {clock} from './logic.mjs';
 import './moments.css';
 
 type Bucket={t:number;loud:number;peak:number;laugh:number;hype:number;cue:number;words:number};
@@ -8,7 +9,6 @@ type Candidate={start:number;end:number;score:number;category:'funny'|'highlight
 type Timeline={duration:number;bucket:number;buckets:Bucket[];candidates:Candidate[];clips:{id:string;start:number;end:number;title:string;kept:boolean}[]};
 
 async function call<T>(url:string,init?:RequestInit):Promise<T>{const r=await fetch(url,{...init,headers:{'Content-Type':'application/json',...init?.headers}});const type=r.headers.get('content-type')||'';if(!type.includes('json'))throw new Error('The server is running old code. Restart it (Ctrl+C, then npm start).');const body=await r.json();if(!r.ok)throw new Error(body.error||'Request failed');return body as T;}
-const clock=(t:number)=>{const s=Math.max(0,Math.round(t)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${ss}`:`${m}:${ss}`;};
 const KIND={funny:'Funny',highlight:'Hype',clippable:'Clip that'} as const;
 
 /** Whole-stream heat strip: see where the reactions are, open existing clips, add any 20–90 s range (up to a minute once pauses are trimmed) as a new clip. */
@@ -36,17 +36,17 @@ export default function StreamTimeline({job,onAdded,onOpenClip}:{job:Job;onAdded
   {error&&<p role="alert" className="trim-warning">{error}</p>}
   {data&&<><div ref={strip} className="timeline-strip" onPointerDown={down} onPointerMove={move} onPointerUp={up} role="presentation">
    {visible.map(b=><span key={b.t} className={`timeline-bar ${b.laugh?'laugh':b.hype||b.cue?'hype':''}`} style={{left:pct(b.t),width:width(b.t,b.t+data.bucket),height:`${Math.max(6,Math.min(100,b.loud/maxLoud*100)).toFixed(1)}%`}}/>)}
-   {visible.filter(b=>b.laugh||b.hype||b.cue).map(b=><span key={'m'+b.t} className={`timeline-mark ${b.laugh?'laugh':'hype'}`} style={{left:pct(b.t+data.bucket/2)}} title={`${clock(b.t)} · ${[b.laugh&&`${b.laugh} laugh`,b.hype&&`${b.hype} hype`,b.cue&&'“clip that”'].filter(Boolean).join(' · ')}`}/>)}
-   {data.clips.filter(c=>c.end>v0&&c.start<v1).map(c=><button type="button" key={c.id} className={`timeline-clip ${c.kept?'':'discarded'}`} style={{left:pct(Math.max(v0,c.start)),width:width(c.start,c.end)}} title={`${clock(c.start)} · ${c.title}`} aria-label={`Edit clip: ${c.title}`} onClick={()=>onOpenClip(c.id)}/>)}
+   {visible.filter(b=>b.laugh||b.hype||b.cue).map(b=><span key={'m'+b.t} className={`timeline-mark ${b.laugh?'laugh':'hype'}`} style={{left:pct(b.t+data.bucket/2)}} title={`${clock(b.t,0)} · ${[b.laugh&&`${b.laugh} laugh`,b.hype&&`${b.hype} hype`,b.cue&&'“clip that”'].filter(Boolean).join(' · ')}`}/>)}
+   {data.clips.filter(c=>c.end>v0&&c.start<v1).map(c=><button type="button" key={c.id} className={`timeline-clip ${c.kept?'':'discarded'}`} style={{left:pct(Math.max(v0,c.start)),width:width(c.start,c.end)}} title={`${clock(c.start,0)} · ${c.title}`} aria-label={`Edit clip: ${c.title}`} onClick={()=>onOpenClip(c.id)}/>)}
    {pick&&<span className={`timeline-pick ${valid?'':'invalid'}`} style={{left:pct(Math.max(v0,pick[0])),width:width(pick[0],pick[1])}}/>}
   </div>
-  <div className="timeline-ticks" aria-hidden="true">{[0,.25,.5,.75,1].map(f=><span key={f} style={{left:`${f*100}%`}}>{clock(v0+f*span)}</span>)}</div>
-  {pick&&<div className="timeline-pickbar"><span><Scissors size={15}/><strong>{clock(pick[0])} – {clock(pick[1])}</strong> · {Math.round(length)} s{!valid&&<em> · pick {least}–90 seconds</em>}</span>
+  <div className="timeline-ticks" aria-hidden="true">{[0,.25,.5,.75,1].map(f=><span key={f} style={{left:`${f*100}%`}}>{clock(v0+f*span,0)}</span>)}</div>
+  {pick&&<div className="timeline-pickbar"><span><Scissors size={15}/><strong>{clock(pick[0],0)} – {clock(pick[1],0)}</strong> · {Math.round(length)} s{!valid&&<em> · pick {least}–90 seconds</em>}</span>
    <span className="timeline-nudge">Start <button type="button" onClick={()=>nudge(0,-1)} aria-label="Start 1 second earlier">−1s</button><button type="button" onClick={()=>nudge(0,1)} aria-label="Start 1 second later">+1s</button> End <button type="button" onClick={()=>nudge(1,-1)} aria-label="End 1 second earlier">−1s</button><button type="button" onClick={()=>nudge(1,1)} aria-label="End 1 second later">+1s</button></span>
    <button type="button" className="primary" disabled={!valid||!!busy} onClick={()=>add(pick,'pick')}>{busy==='pick'?<Loader2 className="spin" size={16}/>:<Plus size={16}/>}Add clip</button><button type="button" className="text-button" onClick={()=>setPick(null)}>Clear</button></div>}
   <div className="timeline-candidates-head"><h3>More moments worth a look</h3><label className="check-option"><input type="checkbox" checked={showUsed} onChange={e=>setShowUsed(e.target.checked)}/>Show ones already clipped</label></div>
   {!candidates.length?<p className="muted">Every strong moment the app found is already a clip.</p>:<ul className="timeline-candidates">{candidates.slice(0,12).map(c=><li key={c.start} className={c.used?'used':''}>
-   <button type="button" className="candidate-time" onClick={()=>{setPick([c.start,c.end]);setView([Math.max(0,c.start-90),Math.min(duration,c.end+90)]);}} title="Show on the strip">{clock(c.start)}</button>
+   <button type="button" className="candidate-time" onClick={()=>{setPick([c.start,c.end]);setView([Math.max(0,c.start-90),Math.min(duration,c.end+90)]);}} title="Show on the strip">{clock(c.start,0)}</button>
    <span className={`candidate-kind ${c.category}`}>{c.category==='funny'?<Laugh size={13}/>:<Flame size={13}/>}{KIND[c.category]}</span><span className="candidate-title">{c.title}</span><span className="candidate-score">{c.score}</span>
    <button type="button" className="secondary" disabled={c.used||!!busy} onClick={()=>add([c.start,c.end],String(c.start))}>{busy===String(c.start)?<Loader2 className="spin" size={15}/>:<Plus size={15}/>}{c.used?'Clipped':'Add'}</button></li>)}</ul>}
   </>}

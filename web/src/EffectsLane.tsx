@@ -6,7 +6,7 @@ import {clock,toOutput,toSource,outputLength,EFFECT_DEFAULTS,EFFECT_LIMITS,histo
 type Segment=Range&{outStart:number;part?:boolean};
 type Value=Partial<Settings>&EngagementSettings;
 
-export const EFFECT_INFO:Record<EffectType,{label:string;key:string;hint:string;Icon:typeof ZoomIn}>={
+const EFFECT_INFO:Record<EffectType,{label:string;key:string;hint:string;Icon:typeof ZoomIn}>={
  zoom:{label:'Zoom',key:'Z',hint:'Quick punch-in on the moment',Icon:ZoomIn},
  shake:{label:'Shake',key:'S',hint:'Camera shake on a hit',Icon:Vibrate},
  flash:{label:'Flash',key:'F',hint:'White flash that fades out',Icon:Zap},
@@ -19,7 +19,7 @@ export const EFFECT_INFO:Record<EffectType,{label:string;key:string;hint:string;
 const ORDER:EffectType[]=['zoom','shake','flash','freeze','replay','pop','label','sfx'];
 // Default sound per effect, picked by name from whatever the server bundles.
 const SOUND_HINTS:Partial<Record<EffectType,string[]>>={zoom:['whoosh','swoosh'],shake:['boom','slam','hit'],flash:['hit','impact'],freeze:['scratch','record','stop'],replay:['rewind','whoosh'],pop:['pop','plop'],sfx:['boom','pop']};
-export function defaultSound(type:EffectType,sounds:Sound[]){for(const hint of SOUND_HINTS[type]||[]){const s=sounds.find(x=>x.id.toLowerCase().includes(hint));if(s)return s.id;}return '';}
+function defaultSound(type:EffectType,sounds:Sound[]){for(const hint of SOUND_HINTS[type]||[]){const s=sounds.find(x=>x.id.toLowerCase().includes(hint));if(s)return s.id;}return '';}
 export function newEffect(type:EffectType,at:number,sounds:Sound[],extra:Partial<Effect>={}):Effect{return {id:crypto.randomUUID(),type,at:Number(at.toFixed(2)),...EFFECT_DEFAULTS[type],sound:defaultSound(type,sounds),...extra};}
 
 /** Undo/redo over one editor document. `set(patch, key)` coalesces rapid changes with the same key (typing, dragging). */
@@ -71,7 +71,7 @@ export function EffectsLane({video,segments,effects,beats,autoOn,selected,sounds
 }
 
 function playSound(id:string){if(!id)return;const a=new Audio(`/api/sounds/${id}`);a.volume=.8;a.play().catch(()=>{});}
-export function SoundSelect({value,sounds,onChange,label='Sound'}:{value:string;sounds:Sound[];onChange:(v:string)=>void;label?:string}){
+function SoundSelect({value,sounds,onChange,label='Sound'}:{value:string;sounds:Sound[];onChange:(v:string)=>void;label?:string}){
  const groups=[...new Set(sounds.map(s=>s.group))];
  return <div className="sound-select"><label><span className="field-label">{label}</span><select aria-label={label} value={value} onChange={e=>{onChange(e.target.value);playSound(e.target.value);}}><option value="">None</option>{groups.map(g=><optgroup key={g} label={g}>{sounds.filter(s=>s.group===g).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}</select></label><button type="button" className="icon-button small" disabled={!value} aria-label="Play sound" title="Play sound" onClick={()=>playSound(value)}><Play size={14}/></button>{!sounds.length&&<small>Sounds load when the server is updated.</small>}</div>;
 }

@@ -3,7 +3,7 @@
 import fs from 'node:fs';import path from 'node:path';
 import {run} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';
 
-export const signalsFile=folder=>path.join(folder,'signals.json');
+const signalsFile=folder=>path.join(folder,'signals.json');
 export function loadSignals(folder){try{const s=JSON.parse(fs.readFileSync(signalsFile(folder),'utf8'));return s&&Array.isArray(s.action)?s:null;}catch{return null;}}
 /** Measure once per project; a failure only logs and the picker runs on speech alone. */
 export async function ensureSignals(job,folder,{audio=path.join(folder,'audio.wav'),signal,onProgress,runWorker=run}={}){

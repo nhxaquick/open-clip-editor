@@ -1,5 +1,5 @@
 // Moment and VFX edits saved on a clip (docs/EDIT-CONTRACT.md). All times are source seconds.
-export const EFFECT_TYPES=['zoom','shake','flash','freeze','replay','sfx','pop','label'];
+const EFFECT_TYPES=['zoom','shake','flash','freeze','replay','sfx','pop','label'];
 const DURATIONS={freeze:[.4,2,.9],replay:[1,4,2],zoom:[.15,1.5,.5],shake:[.15,1.5,.5],flash:[.15,1.5,.3],sfx:[.15,1.5,.5],pop:[.15,1.5,.9],label:[.4,2,.9]};
 const fail=message=>{throw Object.assign(new Error(message),{status:400});};
 const num=v=>typeof v==='number'&&Number.isFinite(v);

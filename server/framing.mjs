@@ -39,6 +39,6 @@ export function cropCenterExpression(track){const pts=track.filter((p,i)=>i===0|
  const build=(lo,hi)=>hi-lo===1?segment(lo):(m=>`if(lt(t,${pts[m].time.toFixed(5)}),${build(lo,m)},${build(m,hi)})`)(Math.floor((lo+hi)/2));
  return `if(lt(t,${pts[0].time.toFixed(5)}),${pts[0].centerX.toFixed(5)},if(gte(t,${pts.at(-1).time.toFixed(5)}),${pts.at(-1).centerX.toFixed(5)},${build(0,pts.length-1)}))`;}
 /** Letterbox band (contract): full width, black bars above and below; 3:4 → 1080×1440 at y 240, 4:5 → 1080×1350 at y 285. */
-export const LETTERBOX={'3:4':{width:1080,height:1440,y:240},'4:5':{width:1080,height:1350,y:285}};export const letterboxBand=aspect=>LETTERBOX[aspect]||LETTERBOX['3:4'];
+const LETTERBOX={'3:4':{width:1080,height:1440,y:240},'4:5':{width:1080,height:1350,y:285}};export const letterboxBand=aspect=>LETTERBOX[aspect]||LETTERBOX['3:4'];
 /** Crop the cut video into the band (centre expression from face track / cropX), and the pad that adds the bars after band-sized motion. 4:4:4 keeps the odd 4:5 offset exact. */
 export function letterboxFilters(center='0.5',aspect='3:4'){const b=letterboxBand(aspect);return {crop:`[cutv]scale=${b.width}:${b.height}:force_original_aspect_ratio=increase,crop=${b.width}:${b.height}:x='max(0,min(iw-ow,iw*(${center})-ow/2))':y='(ih-oh)/2',setsar=1[framed]`,pad:`format=yuv444p,pad=1080:1920:0:${b.y}:black,`,band:b};}

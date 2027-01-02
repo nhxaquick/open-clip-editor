@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type PointerEvent as ReactPointerEvent,type RefObject} from 'react';
 import {Loader2,ScanFace,RotateCcw} from 'lucide-react';
-import {stackPanels,defaultGameBox,coverRect,validBox,CARD,cardCamBox,zoomBox} from './logic.mjs';
+import {stackPanels,defaultGameBox,coverRect,validBox,CARD,cardCamBox,zoomBox,clamp} from './logic.mjs';
 
 type Box=[number,number,number,number];
 export type Facecam={found:boolean;box:Box|null;full?:boolean;face?:Box|null}|null;
@@ -52,7 +52,6 @@ export function StackCanvas({video,layout,sourceAspect}:{video:RefObject<HTMLVid
 }
 
 type Drag={kind:'cam'|'game';mode:'move'|'size';x:number;y:number;box:Box};
-const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const round=(b:Box):Box=>b.map(v=>+v.toFixed(4)) as Box;
 
 /**

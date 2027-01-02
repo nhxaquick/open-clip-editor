@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Loader2,Play,Pause,Plus,Minus,Trash2,ArrowUp,ArrowDown,Download,ScissorsLineDashed,ZoomIn,ZoomOut,X,CircleAlert,RectangleVertical,RectangleHorizontal,Check,Sparkles,Film,Type,ScanFace,Captions,LayoutPanelTop,Maximize,Columns2} from 'lucide-react';
-import type {Job,Cut} from './types';import {clock,parseClock} from './logic.mjs';
+import type {Job,Cut} from './types';import {clock,parseClock,busy,isTyping} from './logic.mjs';
 import {OUTPUT,PRESETS,defaultLayout,applyPreset,withPanel,withCamera,pixelAspect,shareRatio,coverSource,sameShapeLayout,refit,boxOf} from './cutlayout.mjs';
 import {TEXT_FONTS,newText,drawTexts,loadFonts,textLayer,drawCaption,type TextItem,type CaptionLook} from './cutText';
 import {cleanCaption,CAPTION_PRESETS,captionGroups,captionAt,wordKey,cutFont} from './cutCaptions.mjs';
@@ -23,9 +23,7 @@ type CaptionState={on:boolean;look:CaptionLook;edits:Record<string,string>};
 type CapWord={start:number;end:number;text:string};
 type Look={format:Format;framing:Framing;layouts:Record<Format,Layout|null>;fillBoxes?:Record<Format,Box|null>;texts:TextItem[];captions:CaptionState};
 const capState=(c?:Partial<CaptionState>|null):CaptionState=>({on:c?.on??true,look:cleanCaption(c?.look||{}) as CaptionLook,edits:c?.edits&&typeof c.edits==='object'?c.edits as Record<string,string>:{}});
-const busy=(j:Job)=>['queued','running','exporting'].includes(j.status);
 const round=(t:number)=>Number(t.toFixed(2));
-const isTyping=(el:EventTarget|null)=>{const e=el as HTMLElement|null;return !!e&&(e.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(e.tagName));};
 async function call<T>(url:string,init?:RequestInit):Promise<T>{const r=await fetch(url,{...init,headers:{'Content-Type':'application/json',...init?.headers}});const type=r.headers.get('content-type')||'';if(!type.includes('json'))throw new Error(r.status===404?'The app server is running an older version. Restart it (Ctrl+C, then npm start).':`Request failed (${r.status})`);const body=await r.json();if(!r.ok)throw new Error(body.error||`Request failed (${r.status})`);return body as T;}
 // Drafts live in browser storage: parts, and the look (shape, framing, boxes, text). A convenience only.
 const store={get<T>(key:string,fallback:T):T{try{const v=localStorage.getItem(key);return v?JSON.parse(v) as T:fallback;}catch{return fallback;}},set(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));}catch{/* storage can be blocked */}}};

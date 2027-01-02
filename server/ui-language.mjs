@@ -5,7 +5,7 @@
 import fs from 'node:fs';import path from 'node:path';import {z} from 'zod';
 import {WORK} from './config.mjs';import {askAI,metadataProviders} from './metadata-ai.mjs';
 
-export const UI_LANGUAGE_DIR=path.join(WORK,'ui-language');
+const UI_LANGUAGE_DIR=path.join(WORK,'ui-language');
 const CODE=/^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/;
 const MAX_ENTRIES=20000,MAX_TEXT=600;
 export const validLanguage=code=>typeof code==='string'&&CODE.test(code);

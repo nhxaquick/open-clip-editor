@@ -1,9 +1,8 @@
 import {placeLabels,withLabels} from './meme-edit.mjs';import {validateOptions} from './options.mjs';
 import {writeClipBatchAI,metadataProviders} from './metadata-ai.mjs';import {publicationMetadata,sourceName,templateMetadata,packageWithTemplate,shapeTitle,stripEmoji,hostName} from './context.mjs';import {EDIT_TEMPLATES} from './templates.mjs';
-import {streamPeople,clipPeople} from './people.mjs';import {localTitles} from './selection.mjs';import {maskProfanity} from './moments.mjs';import {cueSums} from './moments.mjs';
+import {streamPeople,clipPeople} from './people.mjs';import {localTitles} from './selection.mjs';import {maskProfanity} from './moments.mjs';import {cueSums} from './moments.mjs';import {textIn} from './utils.mjs';
 // Hooks, clip titles and YouTube packaging for every clip in a project: one batched AI request when a key is set,
 // local who-did-what titles otherwise. Owner edits (titleEdited, hookEdited, owner-edited metadata) are never replaced.
-const textIn=(words,a,b)=>words.filter(w=>w.end>a&&w.start<b).map(w=>w.text).join(' ').replace(/\s+/g,' ').trim();
 const hashtag=s=>'#'+String(s||'').replace(/[^\p{L}\p{N}]/gu,'');
 
 /** Local packaging: who-did-what title, short clean description with credit, people-based tags. */
@@ -49,7 +48,7 @@ const genzVoice=(clip,job,templates)=>(templateMetadata(clip,job,templates)?.hoo
 // Title choices for the editor: the current title first, then distinct alternatives, each at most 60 characters.
 export const titleOptions=(...list)=>{const seen=new Set();return list.flat().map(t=>tidy(t)).filter(t=>{const key=stripEmoji(t).toLowerCase();return t&&t.length<=60&&!seen.has(key)&&seen.add(key);}).slice(0,3);};
 /** Whether a clip's edit asks for meme action labels (its own settings over the project's, template defaults included). */
-export const wantsLabels=(clip,job)=>{try{return validateOptions({...job.options,...clip.settings}).actionLabels;}catch{return false;}};
+const wantsLabels=(clip,job)=>{try{return validateOptions({...job.options,...clip.settings}).actionLabels;}catch{return false;}};
 export async function titleClips(job,clips,transcript,{folder,env=process.env,fetchImpl,client,onStage,templates=EDIT_TEMPLATES}={}){
  const words=transcript.words||[],stream=streamPeople(job,{folder}),cues=cueSums(words),yt=(t,c,people,k)=>youtubeTitle(t,c,job,people,{templates,k,max:60});
  const items=clips.map((c,index)=>{

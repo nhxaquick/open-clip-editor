@@ -1,8 +1,6 @@
 import fs from 'node:fs';import path from 'node:path';import {writeClipBatchAI,metadataProviders} from './metadata-ai.mjs';import {streamPeople,clipPeople} from './people.mjs';import {pickHook,titleOptions} from './titles.mjs';import {renderThumbnail,videoPoster} from './thumbnails.mjs';import {placeLabels,withLabels} from './meme-edit.mjs';
-import {autoThumbnail} from './autothumb.mjs';
+import {autoThumbnail} from './autothumb.mjs';import {fail,textIn} from './utils.mjs';
 // Publishing extras: a fresh hook and title choices for one clip, and custom thumbnails for main-video posts.
-const fail=(message,status=400)=>Object.assign(new Error(message),{status});
-const textIn=(words,a,b)=>words.filter(w=>w.end>a&&w.start<b).map(w=>w.text).join(' ').replace(/\s+/g,' ').trim();
 export function registerPublishRoutes(app,{store,posting,env=process.env,fetchImpl,client}={}){
  app.post('/api/jobs/:id/clips/:clipId/hook/ai',async(req,res)=>{
   const job=store.get(req.params.id),clip=job.clips.find(c=>c.id===req.params.clipId);if(!clip)throw fail('Clip not found',404);

@@ -34,7 +34,7 @@ function parse(text:string){const m=text.match(/^(\s*)([\s\S]*?)(\s*)$/)!,core=m
  const nums:string[]=[];const key=core.replace(NUM,n=>`{${nums.push(n)-1}}`);return {lead:m[1],trail:m[3],key,nums};}
 const fill=(tr:string,nums:string[])=>tr.replace(SLOT,(s,i)=>nums[+i]??s);
 /** A translation is usable when it kept every {n} slot. */
-export const keepsSlots=(key:string,tr:string)=>{const want=(key.match(SLOT)||[]).sort().join(),got=(tr.match(SLOT)||[]).sort().join();return want===got;};
+const keepsSlots=(key:string,tr:string)=>{const want=(key.match(SLOT)||[]).sort().join(),got=(tr.match(SLOT)||[]).sort().join();return want===got;};
 
 type Rec={en:string;shown:string};
 const skipped=(el:Element|null)=>!el||!!el.closest(SKIP);

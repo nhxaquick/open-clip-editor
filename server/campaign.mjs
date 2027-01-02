@@ -4,7 +4,7 @@
 import {z} from 'zod';
 import {askAI,metadataProviders} from './metadata-ai.mjs';
 
-export const CAMPAIGN_MAX=6000;
+const CAMPAIGN_MAX=6000;
 const Rules=z.object({
  name:z.string().describe('Short name of the campaign or brand, a few words'),
  summary:z.string().describe('One sentence: what kind of clips the campaign wants'),

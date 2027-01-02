@@ -36,7 +36,7 @@ export async function textLayer(texts:TextItem[],width:number,height:number):Pro
 }
 
 export type CaptionLook={font:string;size:number;color:string;highlight:string;style:'outline'|'box'|'shadow';boxColor:string;upper:boolean;words:number;motion?:'none'|'fade'|'pop'|'slide';x:number;y:number};
-export type CaptionNow={group:{words:{text:string}[]};active:number}|null;
+type CaptionNow={group:{words:{text:string}[]};active:number}|null;
 /**
  * Draws the caption on screen the way libass will (server/cut.mjs captionsAss): same em size, line height (the font's
  * ascent + descent), outline width, per-line box and hard shadow, greedy wrapping inside 6% margins, centred on (x, y).

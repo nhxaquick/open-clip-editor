@@ -36,7 +36,7 @@ export function cleanCuts(cuts,words,{start,end}){
  return {cuts:shrunk,words:kept};
 }
 /** Speech spans plus kept game-action ranges inside r, merged when they touch (within 0.3 s). */
-export function withKeep(spans,keep,r){const extra=(Array.isArray(keep)?keep:[]).filter(k=>k&&finite(k.start)&&finite(k.end)).slice(0,12).map(k=>({start:Math.max(r.start,k.start),end:Math.min(r.end,k.end)})).filter(k=>k.end-k.start>=.5);if(!extra.length)return spans;
+function withKeep(spans,keep,r){const extra=(Array.isArray(keep)?keep:[]).filter(k=>k&&finite(k.start)&&finite(k.end)).slice(0,12).map(k=>({start:Math.max(r.start,k.start),end:Math.min(r.end,k.end)})).filter(k=>k.end-k.start>=.5);if(!extra.length)return spans;
  const out=[];for(const x of [...spans.map(s=>({start:s.start,end:s.end})),...extra].sort((a,b)=>a.start-b.start)){const last=out.at(-1);if(last&&x.start<=last.end+.3)last.end=Math.max(last.end,x.end);else out.push({...x});}return out;}
 function subtract(spans,cuts){const out=[];for(const s of spans){let pieces=[{start:s.start,end:s.end}];for(const c of cuts)pieces=pieces.flatMap(p=>c.end<=p.start||c.start>=p.end?[p]:[{start:p.start,end:c.start},{start:c.end,end:p.end}]);out.push(...pieces.filter(p=>p.end-p.start>=FRAME));}return out;}
 // Split the main segment that contains t and put seg between the halves (or after it when t is its end).

@@ -5,7 +5,7 @@ import {ACTION_KEEP} from './signals.mjs';import {platformTitle} from './source-
 
 const RATE=16000,HOP=8000;
 /** Seconds before and after the loudest point of a raw moment: a 30 s clip with the setup before the peak. */
-export const RAW_BEFORE=18,RAW_AFTER=12;
+const RAW_BEFORE=18,RAW_AFTER=12;
 
 /** Byte offset and sample count of the PCM16 data in a 16 kHz mono WAV (the file FFmpeg prepares for every project). */
 function wavData(fd){
@@ -32,7 +32,7 @@ export function rawTranscript(audio,duration){return {language:'',duration,words
  * Score per second: loudness against the stream's median (over 3 s, so one bump doesn't count much), plus sustained
  * on-screen action. Returns seconds 0..n-1.
  */
-export function rawScores(energy=[],action=[],duration=0){
+function rawScores(energy=[],action=[],duration=0){
  const n=Math.max(1,Math.ceil(duration)),rms=energy.map(e=>e.rms),sorted=[...rms].sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)]||0,bin=energy.length>1?energy[1].time-energy[0].time:.5;
  const perSecond=Array.from({length:n},(_,t)=>{const i=Math.floor(t/bin),j=Math.max(i+1,Math.floor((t+1)/bin));let s=0,c=0;for(let k=i;k<j&&k<rms.length;k++){s+=rms[k];c++;}return c?s/c:0;});
  return perSecond.map((_,t)=>{let s=0,c=0;for(let k=Math.max(0,t-1);k<=Math.min(n-1,t+1);k++){s+=perSecond[k];c++;}const loud=median?s/c/median:0;return {t,loud,action:Number(action[t])||0,score:loud+.5*(Number(action[t])||0)/ACTION_KEEP};});

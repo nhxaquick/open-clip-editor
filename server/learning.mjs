@@ -5,13 +5,13 @@
 // when there are few uploads, so a handful of lucky videos cannot steer the picker.
 import fs from 'node:fs';import path from 'node:path';import {writeJsonAtomic} from './atomic.mjs';
 
-export const TRAITS={laugh:/\blaugh/,hype:/hype word/,clipCue:/"clip that"/,loud:/loud reaction/,action:/busy on-screen action/,chat:/chat went wild/,crowd:/Viewers clipped this/};
-export const TRAIT_LABELS={laugh:'laughing moments',hype:'hype moments',clipCue:'"clip that" moments',loud:'loud reactions',action:'on-screen action',chat:'chat spikes',crowd:'moments viewers clipped','category:funny':'funny moments','category:highlight':'highlights','category:clippable':'talking moments'};
+const TRAITS={laugh:/\blaugh/,hype:/hype word/,clipCue:/"clip that"/,loud:/loud reaction/,action:/busy on-screen action/,chat:/chat went wild/,crowd:/Viewers clipped this/};
+const TRAIT_LABELS={laugh:'laughing moments',hype:'hype moments',clipCue:'"clip that" moments',loud:'loud reactions',action:'on-screen action',chat:'chat spikes',crowd:'moments viewers clipped','category:funny':'funny moments','category:highlight':'highlights','category:clippable':'talking moments'};
 /** A clip's traits from its category and the reasons the picker wrote. */
 export function clipTraits(clip){if(!clip)return [];const text=(clip.reasons||[]).join(' · '),out=Object.entries(TRAITS).filter(([,re])=>re.test(text)).map(([k])=>k);if(clip.category)out.push(`category:${clip.category}`);return out;}
 
 /** Minimum age before a Short's views count (Shorts get most of their views in the first days). */
-export const MIN_AGE_DAYS=3,SHRINK=4;
+const MIN_AGE_DAYS=3,SHRINK=4;
 /**
  * Lessons from logged uploads with statistics: {traits:{[trait]:{n, lift}}, videos, median}. `lift` is the shrunk mean of
  * log10(views+1) minus the channel median, in orders of magnitude (+0.3 ≈ twice the views).
@@ -30,7 +30,7 @@ export function lessonBonus(lessons,traits){if(!lessons?.traits)return {bonus:0,
  bonus=Math.max(-6,Math.min(6,bonus));const pct=best?Math.round((10**best.lift-1)*100):0;
  return {bonus,note:best&&Math.abs(pct)>=15?`Your channel: ${TRAIT_LABELS[best.t]||best.t} get ${pct>0?`${pct}% more`:`${-pct}% fewer`} views`:null};}
 
-export const lessonsFile=root=>path.join(root,'posting','lessons.json');
+const lessonsFile=root=>path.join(root,'posting','lessons.json');
 export function loadLessons(root){try{return JSON.parse(fs.readFileSync(lessonsFile(root),'utf8'));}catch{return null;}}
 /**
  * Fetch view counts for logged uploads (50 per request, 1 quota unit each) and save the lessons.

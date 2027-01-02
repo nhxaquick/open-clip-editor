@@ -4,7 +4,7 @@ const FONTS=path.join(ROOT,'assets','fonts');
 const assText=t=>String(t||'').replace(/[{}\\]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
 // Two lines at most, split near the middle so the text stays large.
 function lines(text){const w=assText(text).split(' ').filter(Boolean);if(w.length<3)return w.join(' ');let best=1,diff=Infinity;for(let i=1;i<w.length;i++){const d=Math.abs(w.slice(0,i).join(' ').length-w.slice(i).join(' ').length);if(d<diff){diff=d;best=i;}}return `${w.slice(0,best).join(' ')}\\N{\\c&H3FD2FF&}${w.slice(best).join(' ')}`;}
-export function thumbnailAss(text){
+function thumbnailAss(text){
  const body=lines(text),size=assText(text).length>22?104:124;
  return `[Script Info]\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\nWrapStyle: 2\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Thumb,Montserrat Black,${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,0,0,1,9,5,1,40,40,46,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.00,0:00:05.00,Thumb,,0,0,0,,${body}\n`;
 }

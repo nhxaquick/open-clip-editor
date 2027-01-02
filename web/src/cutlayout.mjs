@@ -2,10 +2,11 @@
 // shares of their frame: source boxes of the source video, panels ("Out") of the exported video. A source box always
 // has the same shape as its panel, so what you box on the source is exactly what shows in that panel.
 
+import {clamp} from './logic.mjs';
+
 export const OUTPUT={shorts:{width:1080,height:1920},video:{width:1920,height:1080}};
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const r4=v=>+v.toFixed(4);
-export const roundBox=b=>b.map(r4);
+const roundBox=b=>b.map(r4);
 
 /** Pixel aspect (width / height) of a box inside a frame of w × h pixels. */
 export const pixelAspect=(box,w,h)=>(box[2]*w)/(box[3]*h);

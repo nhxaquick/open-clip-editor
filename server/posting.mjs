@@ -4,7 +4,7 @@ const complete=p=>!!p.videoId;
 const pad=n=>String(n).padStart(2,'0');
 /** Spread posts over release slots: each day gets the given clock times (local to the UTC offset), skipping slots in the past. */
 // Daily batches: each post uploads a few hours before its release, on its own day, so one day never spends more than its share of YouTube's upload quota.
-export const AUTO_LEAD_HOURS=3;
+const AUTO_LEAD_HOURS=3;
 export const uploadTime=(publishAt,now=Date.now())=>new Date(Math.max(now,Date.parse(publishAt)-AUTO_LEAD_HOURS*3600000)).toISOString();
 export function planSchedule(count,{start,times,offset='+08:00',now=Date.now(),lead=15*60000}={}){
  if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(start||'')))throw new Error('Choose the first release day');

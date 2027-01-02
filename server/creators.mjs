@@ -4,7 +4,7 @@
 import fs from 'node:fs';import path from 'node:path';import multer from 'multer';import {WORK} from './config.mjs';
 import {writeJsonAtomic} from './atomic.mjs';
 
-export const CREATORS_DIR=path.join(WORK,'creators');
+const CREATORS_DIR=path.join(WORK,'creators');
 const RETRY_MS=24*3600e3,PAGE_MAX=2_500_000,PHOTO_MAX=3*1024*1024;
 // Hosts the three platforms serve profile pictures from; anything else in og:image is ignored.
 const IMAGE_HOSTS=/(^|\.)(googleusercontent\.com|ggpht\.com|ytimg\.com|jtvnw\.net|kick\.com)$/i;
@@ -29,7 +29,7 @@ export function creatorOf(job){
  return {key,name:name.slice(0,60),platform,handle,page};
 }
 /** Photo key for a project: its creator's key, or the project itself for a local upload. */
-export const photoKey=job=>creatorOf(job).key||`project-${job.id}`;
+const photoKey=job=>creatorOf(job).key||`project-${job.id}`;
 
 /** Find the profile picture URL in a public channel page (og:image), or ''. */
 export function ogImage(html){

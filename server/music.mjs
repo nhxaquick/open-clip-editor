@@ -1,7 +1,6 @@
-import fs from 'node:fs';import path from 'node:path';import {randomUUID} from 'node:crypto';import multer from 'multer';import {run} from './process.mjs';
+import fs from 'node:fs';import path from 'node:path';import {randomUUID} from 'node:crypto';import multer from 'multer';import {run} from './process.mjs';import {fail} from './utils.mjs';
 // Reusable background tracks for every project, kept in work/music-library/ (inside the project folder, never on C:).
-export const MUSIC_TYPES=['.mp3','.wav','.m4a','.ogg','.flac'];
-const fail=(message,status=400)=>Object.assign(new Error(message),{status});
+const MUSIC_TYPES=['.mp3','.wav','.m4a','.ogg','.flac'];
 const safeName=original=>{const ext=path.extname(original).toLowerCase(),base=path.basename(original,path.extname(original)).normalize('NFKD').replace(/[^\w .()-]/g,'').replace(/\s+/g,' ').trim().slice(0,60)||'track';return {base,ext};};
 
 export class MusicLibrary{

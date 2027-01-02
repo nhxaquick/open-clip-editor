@@ -1,7 +1,6 @@
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {CACHE} from './config.mjs';
-import {writeJsonAtomic} from './atomic.mjs';import {googleFix,googleApiError,clientFromJson} from './youtube-errors.mjs';
+import {writeJsonAtomic} from './atomic.mjs';import {googleFix,googleApiError,clientFromJson} from './youtube-errors.mjs';import {readJson as read} from './utils.mjs';
 function atomic(file,value){fs.mkdirSync(path.dirname(file),{recursive:true});writeJsonAtomic(file,value,{mode:0o600});}
-function read(file){try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return {};}}
 export function uploadBody(metadata,settings={},{existing=false,now=Date.now()}={}){
  const privacy=settings.privacy||'private';if(!['private','public','unlisted','schedule'].includes(privacy))throw new Error('Invalid upload privacy');
  if(typeof settings.madeForKids!=='boolean')throw new Error('Choose whether this channel content is made for kids');
