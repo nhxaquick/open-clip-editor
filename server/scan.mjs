@@ -120,6 +120,7 @@ export async function ensureTranscribed(job,folder,start,end,{signal,runWorker=w
  const file=path.join(folder,'transcript.json');
  const task=(chains.get(folder)||Promise.resolve()).then(async()=>{
   const transcript=JSON.parse(fs.readFileSync(file,'utf8')),duration=transcript.duration||job.metadata?.duration||end;
+  if(!uncovered(transcript,start,end).length)return false;
   const gaps=mergeRanges(uncovered(transcript,Math.max(0,start-PAD_BEFORE),Math.min(duration,end+PAD_AFTER)),{duration});if(!gaps.length)return false;
   const regionsFile=path.join(folder,'extra-regions.json'),out=path.join(folder,'transcript.extra.json');writeJsonAtomic(regionsFile,gaps);
   try{const useTiny=job.options.model==='tinyasr';await runWorker(useTiny?'tinyasr.mjs':'transcribe.py',[path.join(folder,'audio.wav'),out,...(useTiny?[]:['--model',job.options.model]),'--language',job.options.language,'--regions',regionsFile,'--min-words','0'],{signal,logFile:path.join(folder,'transcribe.log')});
