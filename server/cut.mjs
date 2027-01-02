@@ -26,7 +26,7 @@ export function validateLayout(layout){
  if(!layout||typeof layout!=='object')throw fail('Set the camera and gameplay boxes');
  for(const k of ['cam','game','camOut','gameOut'])if(!validBox(layout[k]))throw fail(`Invalid ${k} box: use [x, y, width, height] inside the frame`);
  for(const k of ['camOut','gameOut'])if(layout[k][2]<.05||layout[k][3]<.05)throw fail('Each panel must cover at least 5% of the video');
- return {cam:layout.cam.map(round4),game:layout.game.map(round4),camOut:layout.camOut.map(round4),gameOut:layout.gameOut.map(round4),camOnTop:layout.camOnTop!==false,camHidden:layout.camHidden===true,cardStyle:layout.cardStyle===true};
+ return {cam:layout.cam.map(round4),game:layout.game.map(round4),camOut:layout.camOut.map(round4),gameOut:layout.gameOut.map(round4),camOnTop:layout.camOnTop!==false,camHidden:layout.camHidden===true,cardStyle:layout.cardStyle===true,smartFace:layout.smartFace===true};
 }
 const round4=v=>+Math.max(0,Math.min(1,v)).toFixed(4);
 
@@ -84,20 +84,22 @@ const assColor=hex=>`&H00${hex.slice(5,7)}${hex.slice(3,5)}${hex.slice(1,3)}&`.t
  */
 export function captionsAss(parts,segments,caption,{width,height}){
  const c=cleanCaption(caption),f=cutFont(c.font),m=captionMetrics(c,width),margin=Math.round(width*.06);
- const look=c.style==='box'?{bs:3,outline:m.pad,shadow:0,edge:assColor(c.boxColor)}:c.style==='shadow'?{bs:1,outline:0,shadow:m.shadow,edge:'&H00000000&'}:{bs:1,outline:m.bord,shadow:0,edge:'&H00000000&'};
- const lines=[`[Script Info]\nScriptType: v4.00+\nPlayResX: ${width}\nPlayResY: ${height}\nWrapStyle: 1\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,${f.family},${m.ass.toFixed(1)},${assColor(c.color).slice(0,-1)},${assColor(c.color).slice(0,-1)},${look.edge.slice(0,-1)},&H40000000,${f.weight>=700?-1:0},0,0,0,100,100,0,0,${look.bs},${look.outline.toFixed(1)},${look.shadow.toFixed(1)},5,${margin},${margin},0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`];
+ const look=c.style==='box'?{bs:3,outline:m.pad,shadow:0,edge:assColor(c.boxColor)}:c.style==='shadow'||c.style==='glow'?{bs:1,outline:m.bord*.4,shadow:m.shadow,edge:'&H00000000&'}:{bs:1,outline:m.bord,shadow:0,edge:'&H00000000&'};
+ const glowStyle=c.style==='glow'?`\nStyle: Glow,${f.family},${m.ass.toFixed(1)},&H66FFFFFF,&H66FFFFFF,&H55FFFFFF,&H00000000,${f.weight>=700?-1:0},0,0,0,100,100,0,0,1,${(m.bord*2.8).toFixed(1)},0,5,${margin},${margin},0,1`:'';
+ const lines=[`[Script Info]\nScriptType: v4.00+\nPlayResX: ${width}\nPlayResY: ${height}\nWrapStyle: 1\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,${f.family},${m.ass.toFixed(1)},${assColor(c.color).slice(0,-1)},${assColor(c.color).slice(0,-1)},${look.edge.slice(0,-1)},&H40000000,${f.weight>=700?-1:0},0,0,0,100,100,0,0,${look.bs},${look.outline.toFixed(1)},${look.shadow.toFixed(1)},5,${margin},${margin},0,1${glowStyle}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`];
  const cx=Math.round(c.x*width),cy=Math.round(c.y*height),pos=`{\\pos(${cx},${cy})}`,hot=assColor(c.highlight),base=assColor(c.color);let offset=0;
- const anim=(k,len)=>{
+ const anim=(k,len,extra='')=>{
   const first=k===0,last=k===len-1,m=c.motion||'none';
-  if(m==='none')return pos;
-  if(m==='fade')return `{\\pos(${cx},${cy})${first||last?`\\fad(${first?140:0},${last?90:0})`:''}}`;
-  if(m==='blur')return `{\\pos(${cx},${cy})${first?'\\blur14\\t(0,180,\\blur0)':''}${first||last?`\\fad(${first?140:0},${last?100:0})`:''}}`;
-  if(m==='slide')return `{${first?`\\move(${cx},${cy+20},${cx},${cy},0,150)`:`\\pos(${cx},${cy})`}${first||last?`\\fad(${first?120:0},${last?80:0})`:''}}`;
-  return `{\\pos(${cx},${cy})${first?'\\fscx86\\fscy86\\t(0,85,\\fscx108\\fscy108)\\t(85,170,\\fscx100\\fscy100)':''}${first||last?`\\fad(${first?50:0},${last?60:0})`:''}}`;
+  if(m==='none')return extra?`{\\pos(${cx},${cy})${extra}}`:pos;
+  if(m==='fade')return `{\\pos(${cx},${cy})${extra}${first||last?`\\fad(${first?140:0},${last?90:0})`:''}}`;
+  if(m==='blur')return `{\\pos(${cx},${cy})${extra}${first&&!extra?'\\blur14\\t(0,180,\\blur0)':''}${first||last?`\\fad(${first?140:0},${last?100:0})`:''}}`;
+  if(m==='slide')return `{${first?`\\move(${cx},${cy+20},${cx},${cy},0,150)`:`\\pos(${cx},${cy})`}${extra}${first||last?`\\fad(${first?120:0},${last?80:0})`:''}}`;
+  return `{\\pos(${cx},${cy})${extra}${first?'\\fscx86\\fscy86\\t(0,85,\\fscx108\\fscy108)\\t(85,170,\\fscx100\\fscy100)':''}${first||last?`\\fad(${first?50:0},${last?60:0})`:''}}`;
  };
  segments.forEach((s,i)=>{const shift=offset-s.start,limit=offset+(s.end-s.start);
   for(const g of captionGroups(parts[i]||[],{per:c.words,edits:caption.edits||{},upper:c.upper})){g.words.forEach((w,k)=>{const a=Math.max(offset,(k?w.start:g.start)+shift),b=Math.min(limit,(k<g.words.length-1?g.words[k+1].start:g.end)+shift);if(b-a<.02)return;
-   const text=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\c${hot}}${x.text}{\\c${base}}`:x.text).join(' ');lines.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Cap,,0,0,0,,${anim(k,g.words.length)}${text}`);});}
+   if(c.style==='glow'){const gText=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\3c${hot}}${x.text}{\\3c&HFFFFFF&}`:x.text).join(' ');lines.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Glow,,0,0,0,,${anim(k,g.words.length,'\\blur14')}${gText}`);}
+   const text=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\c${hot}}${x.text}{\\c${base}}`:x.text).join(' ');lines.push(`Dialogue: 1,${assTime(a)},${assTime(b)},Cap,,0,0,0,,${anim(k,g.words.length)}${text}`);});}
   offset=limit;});
  return lines.join('\n')+'\n';
 }
@@ -119,16 +121,17 @@ export function frameFilter(input,output,{width,height,framing,layout,fillBox=nu
    const bgW=width>height?480:270,bgH=width>height?270:480;
    const lines=[`[${input}]fps=60,split=${layout.camHidden?2:3}[${o}sbg]${layout.camHidden?`[${o}sg]`:`[${o}sg][${o}sc]`}`,
     `[${o}sbg]scale=${bgW}:${bgH}:force_original_aspect_ratio=increase,crop=${bgW}:${bgH},boxblur=8:2,scale=${width}:${height},eq=brightness=-0.15,setsar=1[${o}bg]`];
-   const addCard=(src,panel,tag,base,out,final)=>{
+   const addCard=(src,panel,tag,base,out,final,dynamicCenter)=>{
     const {maskPath,borderPath}=ensureCardMask(panel.w,panel.h);
-    lines.push(`[${o}s${tag}]${panelChain(src,panel)},format=rgba[${o}${tag}raw]`,
+    const cropChain=dynamicCenter?`scale=${panel.w}:${panel.h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${panel.w}:${panel.h}:x='max(0,min(iw-ow,iw*(${dynamicCenter})-ow/2))':y='(ih-oh)/2',setsar=1`:panelChain(src,panel);
+    lines.push(`[${o}s${tag}]${cropChain},format=rgba[${o}${tag}raw]`,
      `movie='${esc(maskPath)}',format=gray[${o}${tag}m]`,
      `[${o}${tag}raw][${o}${tag}m]alphamerge[${o}${tag}r]`,
      `movie='${esc(borderPath)}'${''}[${o}${tag}b]`,
      `[${base}][${o}${tag}r]overlay=${panel.x}:${panel.y}:eof_action=pass[${o}${tag}o]`,
      `[${o}${tag}o][${o}${tag}b]overlay=${panel.x}:${panel.y}:eof_action=pass${final?',format=yuv420p':''}[${out}]`);
    };
-   if(layout.camHidden){addCard(layout.game,game,'g',`${o}bg`,o,true);return lines;}
+   if(layout.camHidden){addCard(layout.game,game,'g',`${o}bg`,o,true,layout.smartFace?center:null);return lines;}
    const [first,second]=layout.camOnTop?[[layout.game,game,'g'],[layout.cam,cam,'c']]:[[layout.cam,cam,'c'],[layout.game,game,'g']];
    addCard(first[0],first[1],first[2],`${o}bg`,`${o}l`,false);
    addCard(second[0],second[1],second[2],`${o}l`,o,true);
@@ -171,12 +174,14 @@ export async function renderCut(job,folder,{id,segments,format,quality=1080,fram
  for(let si=0;si<segments.length;si++){const s=segments[si];let file=job.sourcePath,at=s.start;
   if(job.remote?.proxy){try{let sec;try{sec=await section(job,folder,s.start,s.end,{signal,height:Math.max(1080,quality)});}catch(e){if(quality!==2160||signal?.aborted)throw e;sec=await section(job,folder,s.start,s.end,{signal,height:1080});}file=sec.file;at=Math.max(0,s.start-sec.start);sourceSide=Math.max(sourceSide,Math.min(Number(sec.width)||0,Number(sec.height)||0));}catch(e){if(signal?.aborted)throw e;preview=true;previewReason||=e.message;}}
   let center='0.5';
-  if(framing==='face'&&format==='shorts'){
+  const smartCard=framing==='split'&&layout?.camHidden&&layout?.smartFace&&format==='shorts';
+  if((framing==='face'&&format==='shorts')||smartCard){
    const faceFile=path.join(work,`${id}.face.${si}.json`);
+   const panel=smartCard?panelPixels(layout.gameOut,{width,height}):{w:width,h:height};
    try{
     await runCommand(PYTHON,[path.join(ROOT,'workers/face_track.py'),file,faceFile,'--start',at.toFixed(3),'--end',(at+(s.end-s.start)).toFixed(3)],{signal,timeout:120000});
     const raw=JSON.parse(fs.readFileSync(faceFile,'utf8'));
-    if(!raw.fallback&&raw.samples?.length){const frac=cropFraction(raw.width||job.metadata?.width||1920,raw.height||job.metadata?.height||1080,{outWidth:width,outHeight:height});const mapped=mapFaceTrack(raw.samples,[{start:at,end:at+(s.end-s.start),outputStart:0,outputEnd:s.end-s.start}],{fraction:frac});if(mapped.length)center=cropCenterExpression(mapped);}
+    if(!raw.fallback&&raw.samples?.length){const frac=cropFraction(raw.width||job.metadata?.width||1920,raw.height||job.metadata?.height||1080,{outWidth:panel.w,outHeight:panel.h});const mapped=mapFaceTrack(raw.samples,[{start:at,end:at+(s.end-s.start),outputStart:0,outputEnd:s.end-s.start}],{fraction:frac});if(mapped.length)center=cropCenterExpression(mapped);}
    }catch(e){if(signal?.aborted)throw e;}finally{fs.rmSync(faceFile,{force:true});}
   }
   centers.push(center);
