@@ -27,6 +27,7 @@ export const CAPTION_PRESETS=[
  {id:'comic',name:'Comic',look:{font:'luckiest',size:.07,color:'#ffffff',highlight:'#4cff6a',style:'outline',upper:true,words:3,motion:'pop'}},
  {id:'one',name:'One word',look:{font:'bangers',size:.11,color:'#ffffff',highlight:'#ffffff',style:'outline',upper:true,words:1,motion:'pop'}},
  {id:'clean',name:'Clean',look:{font:'montserrat',size:.055,color:'#ffffff',highlight:'#7ee0ff',style:'shadow',upper:false,words:4,motion:'fade'}},
+ {id:'crimson-blur',name:'Stacked blur',look:{font:'montserrat-black',size:.072,color:'#f2ede4',highlight:'#e63946',style:'shadow',upper:true,words:3,motion:'blur',y:.72}},
  {id:'yellow',name:'Lowercase yellow',look:{font:'work',size:.065,color:'#ffd800',highlight:'#ffffff',style:'outline',upper:false,words:2,motion:'fade'}},
 ];
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
@@ -35,7 +36,7 @@ const num=(v,a,b,d)=>{const n=Number(v);return Number.isFinite(n)?Math.min(b,Mat
 export function cleanCaption(c={}){
  return {font:CUT_FONTS.some(f=>f.id===c.font)?c.font:CAPTION_DEFAULT.font,size:num(c.size,.025,.2,CAPTION_DEFAULT.size),color:hex(c.color)?c.color:CAPTION_DEFAULT.color,highlight:hex(c.highlight)?c.highlight:CAPTION_DEFAULT.highlight,
   style:['outline','box','shadow'].includes(c.style)?c.style:'outline',boxColor:hex(c.boxColor)?c.boxColor:CAPTION_DEFAULT.boxColor,upper:c.upper!==false,words:Math.round(num(c.words,1,10,3)),
-  motion:['none','fade','pop','slide'].includes(c.motion)?c.motion:CAPTION_DEFAULT.motion,x:num(c.x,.05,.95,.5),y:num(c.y,.05,.95,.7)};
+  motion:['none','fade','pop','slide','blur'].includes(c.motion)?c.motion:CAPTION_DEFAULT.motion,x:num(c.x,.05,.95,.5),y:num(c.y,.05,.95,.7)};
 }
 
 /** Key of a transcript word for caption corrections (its start, to the hundredth of a second). */

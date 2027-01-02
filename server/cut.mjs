@@ -91,6 +91,7 @@ export function captionsAss(parts,segments,caption,{width,height}){
   const first=k===0,last=k===len-1,m=c.motion||'none';
   if(m==='none')return pos;
   if(m==='fade')return `{\\pos(${cx},${cy})${first||last?`\\fad(${first?140:0},${last?90:0})`:''}}`;
+  if(m==='blur')return `{\\pos(${cx},${cy})${first?'\\blur14\\t(0,180,\\blur0)':''}${first||last?`\\fad(${first?140:0},${last?100:0})`:''}}`;
   if(m==='slide')return `{${first?`\\move(${cx},${cy+20},${cx},${cy},0,150)`:`\\pos(${cx},${cy})`}${first||last?`\\fad(${first?120:0},${last?80:0})`:''}}`;
   return `{\\pos(${cx},${cy})${first?'\\fscx86\\fscy86\\t(0,85,\\fscx108\\fscy108)\\t(85,170,\\fscx100\\fscy100)':''}${first||last?`\\fad(${first?50:0},${last?60:0})`:''}}`;
  };
