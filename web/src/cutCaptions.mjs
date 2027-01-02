@@ -23,11 +23,19 @@ const CAPTION_DEFAULT={font:'anton',size:.075,color:'#ffffff',highlight:'#ffe600
 export const CAPTION_PRESETS=[
  {id:'bold',name:'Bold pop',look:{font:'anton',size:.08,color:'#ffffff',highlight:'#ffe600',style:'outline',upper:true,words:3,motion:'pop'}},
  {id:'khmer-long',name:'Khmer long',look:{font:'kantumruy',size:.052,color:'#ffffff',highlight:'#ffe600',style:'outline',upper:false,words:8,motion:'fade'}},
+ {id:'crimson-blur',name:'Stacked blur',look:{font:'montserrat-black',size:.072,color:'#f2ede4',highlight:'#e63946',style:'glow',upper:true,words:3,motion:'blur',y:.72}},
+ {id:'amber-glow',name:'Amber glow',look:{font:'anton',size:.074,color:'#fff8e7',highlight:'#ffb703',style:'glow',upper:true,words:3,motion:'blur',y:.72}},
+ {id:'gold-hero',name:'Gold hero',look:{font:'anton',size:.072,color:'#ffffff',highlight:'#fbbf24',style:'glow',upper:true,words:3,motion:'blur',y:.72}},
+ {id:'cobalt-rise',name:'Cobalt rise',look:{font:'montserrat-black',size:.068,color:'#e8f4ff',highlight:'#38bdf8',style:'glow',upper:true,words:3,motion:'slide',y:.72}},
+ {id:'orange-pop',name:'Orange pop',look:{font:'montserrat-black',size:.068,color:'#f5efe6',highlight:'#ff6b2b',style:'shadow',upper:false,words:3,motion:'pop'}},
+ {id:'bone-gold',name:'Bone & gold',look:{font:'barlow',size:.082,color:'#f4efe6',highlight:'#ffd166',style:'outline',upper:true,words:3,motion:'pop'}},
+ {id:'crimson-box',name:'Crimson box',look:{font:'anton',size:.095,color:'#ffffff',highlight:'#ffffff',style:'box',boxColor:'#b91c1c',upper:true,words:1,motion:'none'}},
+ {id:'ink-strip',name:'Ink strip',look:{font:'work',size:.058,color:'#f7f1e5',highlight:'#e63946',style:'box',boxColor:'#111111',upper:false,words:4,motion:'fade'}},
+ {id:'lime-pill',name:'Lime pill',look:{font:'work',size:.062,color:'#f0fdf4',highlight:'#a3e635',style:'box',boxColor:'#14261c',upper:false,words:3,motion:'pop'}},
  {id:'boxed',name:'Boxed',look:{font:'anton',size:.075,color:'#ffffff',highlight:'#ffe600',style:'box',boxColor:'#000000',upper:true,words:2,motion:'pop'}},
  {id:'comic',name:'Comic',look:{font:'luckiest',size:.07,color:'#ffffff',highlight:'#4cff6a',style:'outline',upper:true,words:3,motion:'pop'}},
  {id:'one',name:'One word',look:{font:'bangers',size:.11,color:'#ffffff',highlight:'#ffffff',style:'outline',upper:true,words:1,motion:'pop'}},
  {id:'clean',name:'Clean',look:{font:'montserrat',size:.055,color:'#ffffff',highlight:'#7ee0ff',style:'shadow',upper:false,words:4,motion:'fade'}},
- {id:'crimson-blur',name:'Stacked blur',look:{font:'montserrat-black',size:.072,color:'#f2ede4',highlight:'#e63946',style:'glow',upper:true,words:3,motion:'blur',y:.72}},
  {id:'yellow',name:'Lowercase yellow',look:{font:'work',size:.065,color:'#ffd800',highlight:'#ffffff',style:'outline',upper:false,words:2,motion:'fade'}},
 ];
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
