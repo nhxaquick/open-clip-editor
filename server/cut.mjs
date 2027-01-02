@@ -84,12 +84,13 @@ const assColor=hex=>`&H00${hex.slice(5,7)}${hex.slice(3,5)}${hex.slice(1,3)}&`.t
  */
 export function captionsAss(parts,segments,caption,{width,height}){
  const c=cleanCaption(caption),f=cutFont(c.font),m=captionMetrics(c,width),margin=Math.round(width*.06);
- const look=c.style==='box'?{bs:3,outline:m.pad,shadow:0,edge:assColor(c.boxColor)}:c.style==='shadow'||c.style==='glow'?{bs:1,outline:m.bord*.4,shadow:m.shadow,edge:'&H00000000&'}:{bs:1,outline:m.bord,shadow:0,edge:'&H00000000&'};
- const glowStyle=c.style==='glow'?`\nStyle: Glow,${f.family},${m.ass.toFixed(1)},&H66FFFFFF,&H66FFFFFF,&H55FFFFFF,&H00000000,${f.weight>=700?-1:0},0,0,0,100,100,0,0,1,${(m.bord*2.8).toFixed(1)},0,5,${margin},${margin},0,1`:'';
- const lines=[`[Script Info]\nScriptType: v4.00+\nPlayResX: ${width}\nPlayResY: ${height}\nWrapStyle: 1\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,${f.family},${m.ass.toFixed(1)},${assColor(c.color).slice(0,-1)},${assColor(c.color).slice(0,-1)},${look.edge.slice(0,-1)},&H40000000,${f.weight>=700?-1:0},0,0,0,100,100,0,0,${look.bs},${look.outline.toFixed(1)},${look.shadow.toFixed(1)},5,${margin},${margin},0,1${glowStyle}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`];
- const cx=Math.round(c.x*width),cy=Math.round(c.y*height),pos=`{\\pos(${cx},${cy})}`,hot=assColor(c.highlight),base=assColor(c.color);let offset=0;
- const anim=(k,len,extra='')=>{
-  const first=k===0,last=k===len-1,m=c.motion||'none';
+ const look=c.style==='box'?{bs:3,outline:m.pad,shadow:0,edge:assColor(c.boxColor)}:c.style==='shadow'||c.style==='glow'||c.style==='mix'?{bs:1,outline:m.bord*.4,shadow:m.shadow,edge:'&H00000000&'}:{bs:1,outline:m.bord,shadow:0,edge:'&H00000000&'};
+ const glowStyle=(c.style==='glow'||c.style==='mix')?`\nStyle: Glow,${f.family},${m.ass.toFixed(1)},&H66FFFFFF,&H66FFFFFF,&H55FFFFFF,&H00000000,${f.weight>=700?-1:0},0,0,0,100,100,0,0,1,${(m.bord*2.8).toFixed(1)},0,5,${margin},${margin},0,1`:'';
+ const mixBoxStyle=c.style==='mix'?`\nStyle: MixBox,Work Sans,${(m.ass*.88).toFixed(1)},&H00E5F1F7,&H00E5F1F7,&H00111111,&H00111111,-1,0,0,0,100,100,0,0,3,${(m.pad*.9).toFixed(1)},0,5,${margin},${margin},0,1`:'';
+ const lines=[`[Script Info]\nScriptType: v4.00+\nPlayResX: ${width}\nPlayResY: ${height}\nWrapStyle: 1\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,${f.family},${m.ass.toFixed(1)},${assColor(c.color).slice(0,-1)},${assColor(c.color).slice(0,-1)},${look.edge.slice(0,-1)},&H40000000,${f.weight>=700?-1:0},0,0,0,100,100,0,0,${look.bs},${look.outline.toFixed(1)},${look.shadow.toFixed(1)},5,${margin},${margin},0,1${glowStyle}${mixBoxStyle}\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`];
+ const cx=Math.round(c.x*width),cy=Math.round(c.y*height),pos=`{\\pos(${cx},${cy})}`,hot=assColor(c.highlight),base=assColor(c.color);let offset=0,gi=0;
+ const anim=(k,len,extra='',overrideM=null)=>{
+  const first=k===0,last=k===len-1,m=overrideM||c.motion||'none';
   if(m==='none')return extra?`{\\pos(${cx},${cy})${extra}}`:pos;
   if(m==='fade')return `{\\pos(${cx},${cy})${extra}${first||last?`\\fad(${first?140:0},${last?90:0})`:''}}`;
   if(m==='blur')return `{\\pos(${cx},${cy})${extra}${first&&!extra?'\\blur14\\t(0,180,\\blur0)':''}${first||last?`\\fad(${first?140:0},${last?100:0})`:''}}`;
@@ -98,7 +99,8 @@ export function captionsAss(parts,segments,caption,{width,height}){
  };
  segments.forEach((s,i)=>{const shift=offset-s.start,limit=offset+(s.end-s.start);
   for(const g of captionGroups(parts[i]||[],{per:c.words,edits:caption.edits||{},upper:c.upper})){
-   if(c.motion==='blur'&&g.words.length>=2){
+   const mode=c.style==='mix'?['clean','stair','ink','gold'][gi++%4]:null;
+   if((c.motion==='blur'||mode==='stair')&&g.words.length>=2){
     const end=Math.min(limit,g.end+shift),slot=(k,len)=>{
      if(len===2)return k===0?{dx:-90,dy:-m.line*.55,fs:82,col:base}:{dx:70,dy:m.line*.55,fs:128,col:hot};
      return k===0?{dx:-120,dy:-m.line*.95,fs:76,col:base}:k===1?{dx:0,dy:0,fs:134,col:hot}:{dx:120,dy:m.line*.98,fs:76,col:base};
@@ -106,14 +108,17 @@ export function captionsAss(parts,segments,caption,{width,height}){
     g.words.forEach((w,k)=>{const a=Math.max(offset,(k?w.start:g.start)+shift);if(end-a<.05)return;
      const {dx,dy,fs,col}=slot(k,Math.min(3,g.words.length));if(k>=3)return;
      const px=cx+dx,py=Math.round(cy+dy),tag=`{\\pos(${px},${py})\\fscx${fs}\\fscy${fs}\\blur14\\t(0,180,\\blur0)\\fad(140,100)}`;
-     if(c.style==='glow')lines.push(`Dialogue: 0,${assTime(a)},${assTime(end)},Glow,,0,0,0,,{\\pos(${px},${py})\\fscx${fs}\\fscy${fs}\\3c${col}\\blur14\\fad(140,100)}${w.text}`);
+     if(c.style==='glow'||mode==='stair')lines.push(`Dialogue: 0,${assTime(a)},${assTime(end)},Glow,,0,0,0,,{\\pos(${px},${py})\\fscx${fs}\\fscy${fs}\\3c${col}\\blur14\\fad(140,100)}${w.text}`);
      lines.push(`Dialogue: 1,${assTime(a)},${assTime(end)},Cap,,0,0,0,,{\\c${col}}${tag}${w.text}`);
     });
     continue;
    }
+   const mHot=mode==='ink'?'&H00F8BD38&':mode==='clean'?'&H0000E6FF&':hot;
+   const mStyle=mode==='ink'?'MixBox':'Cap';
+   const mMotion=mode==='clean'?'fade':mode==='ink'?'pop':mode==='gold'?'slide':null;
    g.words.forEach((w,k)=>{const a=Math.max(offset,(k?w.start:g.start)+shift),b=Math.min(limit,(k<g.words.length-1?g.words[k+1].start:g.end)+shift);if(b-a<.02)return;
-    if(c.style==='glow'){const gText=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\3c${hot}}${x.text}{\\3c&HFFFFFF&}`:x.text).join(' ');lines.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Glow,,0,0,0,,${anim(k,g.words.length,'\\blur14')}${gText}`);}
-    const text=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\c${hot}}${x.text}{\\c${base}}`:x.text).join(' ');lines.push(`Dialogue: 1,${assTime(a)},${assTime(b)},Cap,,0,0,0,,${anim(k,g.words.length)}${text}`);});}
+    if(c.style==='glow'||mode==='gold'){const gText=g.words.map((x,j)=>j===k&&mHot.toLowerCase()!==base.toLowerCase()?`{\\3c${mHot}}${x.text}{\\3c&HFFFFFF&}`:x.text).join(' ');lines.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Glow,,0,0,0,,${anim(k,g.words.length,'\\blur14',mMotion)}${gText}`);}
+    const text=g.words.map((x,j)=>j===k&&mHot.toLowerCase()!==base.toLowerCase()?`{\\c${mHot}}${x.text}{\\c${base}}`:x.text).join(' ');lines.push(`Dialogue: 1,${assTime(a)},${assTime(b)},${mStyle},,0,0,0,,${anim(k,g.words.length,'',mMotion)}${text}`);});}
   offset=limit;});
  return lines.join('\n')+'\n';
 }

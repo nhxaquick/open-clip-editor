@@ -35,7 +35,7 @@ export async function textLayer(texts:TextItem[],width:number,height:number):Pro
  drawTexts(ctx,shown,width,height);return canvas.toDataURL('image/png');
 }
 
-export type CaptionLook={font:string;size:number;color:string;highlight:string;style:'outline'|'box'|'shadow'|'glow';boxColor:string;upper:boolean;words:number;motion?:'none'|'fade'|'pop'|'slide'|'blur';x:number;y:number};
+export type CaptionLook={font:string;size:number;color:string;highlight:string;style:'outline'|'box'|'shadow'|'glow'|'mix';boxColor:string;upper:boolean;words:number;motion?:'none'|'fade'|'pop'|'slide'|'blur';x:number;y:number};
 type CaptionNow={group:{words:{text:string}[]};active:number}|null;
 /**
  * Draws the caption on screen the way libass will (server/cut.mjs captionsAss): same em size, line height (the font's
@@ -53,7 +53,7 @@ export function drawCaption(ctx:CanvasRenderingContext2D,c:CaptionLook,now:Capti
   for(const p of r){const x=left+p.x,color=now&&p.i===now.active?c.highlight:c.color;
    if(c.style==='outline'){ctx.lineJoin='round';ctx.miterLimit=2;ctx.lineWidth=m.bord*2;ctx.strokeStyle='#000';ctx.strokeText(p.w,x,y);}
    if(c.style==='shadow'){ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillText(p.w,x+m.shadow,y+m.shadow);}
-   if(c.style==='glow'){ctx.save();ctx.shadowColor=now&&p.i===now.active?c.highlight:'rgba(255,255,255,0.65)';ctx.shadowBlur=m.em*.35;ctx.fillStyle=color;ctx.fillText(p.w,x,y);ctx.restore();}
+   if(c.style==='glow'||c.style==='mix'){ctx.save();ctx.shadowColor=now&&p.i===now.active?c.highlight:'rgba(255,255,255,0.65)';ctx.shadowBlur=m.em*.35;ctx.fillStyle=color;ctx.fillText(p.w,x,y);ctx.restore();}
    ctx.fillStyle=color;ctx.fillText(p.w,x,y);}});
  ctx.restore();const wide=Math.max(...lineW)+m.pad*2,tall=rows.length*m.line+m.pad;return [(c.x*cw-wide/2)/cw,(top-m.pad/2)/ch,wide/cw,tall/ch];
 }
