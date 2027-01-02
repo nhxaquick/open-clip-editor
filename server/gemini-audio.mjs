@@ -89,7 +89,7 @@ export async function geminiCutWords(job, folder, segments, { signal } = {}) {
   const sourceAudio = fs.existsSync(path.join(folder, 'audio.wav')) ? path.join(folder, 'audio.wav') : job.sourcePath;
   if (!sourceAudio || !fs.existsSync(sourceAudio)) throw Object.assign(new Error('Audio source not found'), { status: 404 });
 
-  const model = process.env.GEMINI_AUDIO_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_AUDIO_MODEL || 'gemini-3.5-flash-lite';
   const language = job.options?.language || 'auto';
   const parts = [];
   for (const seg of segments) {
