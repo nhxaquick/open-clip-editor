@@ -97,9 +97,23 @@ export function captionsAss(parts,segments,caption,{width,height}){
   return `{\\pos(${cx},${cy})${extra}${first?'\\fscx86\\fscy86\\t(0,85,\\fscx108\\fscy108)\\t(85,170,\\fscx100\\fscy100)':''}${first||last?`\\fad(${first?50:0},${last?60:0})`:''}}`;
  };
  segments.forEach((s,i)=>{const shift=offset-s.start,limit=offset+(s.end-s.start);
-  for(const g of captionGroups(parts[i]||[],{per:c.words,edits:caption.edits||{},upper:c.upper})){g.words.forEach((w,k)=>{const a=Math.max(offset,(k?w.start:g.start)+shift),b=Math.min(limit,(k<g.words.length-1?g.words[k+1].start:g.end)+shift);if(b-a<.02)return;
-   if(c.style==='glow'){const gText=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\3c${hot}}${x.text}{\\3c&HFFFFFF&}`:x.text).join(' ');lines.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Glow,,0,0,0,,${anim(k,g.words.length,'\\blur14')}${gText}`);}
-   const text=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\c${hot}}${x.text}{\\c${base}}`:x.text).join(' ');lines.push(`Dialogue: 1,${assTime(a)},${assTime(b)},Cap,,0,0,0,,${anim(k,g.words.length)}${text}`);});}
+  for(const g of captionGroups(parts[i]||[],{per:c.words,edits:caption.edits||{},upper:c.upper})){
+   if(c.motion==='blur'&&g.words.length>=2){
+    const end=Math.min(limit,g.end+shift),slot=(k,len)=>{
+     if(len===2)return k===0?{dx:-90,dy:-m.line*.55,fs:82,col:base}:{dx:70,dy:m.line*.55,fs:128,col:hot};
+     return k===0?{dx:-120,dy:-m.line*.95,fs:76,col:base}:k===1?{dx:0,dy:0,fs:134,col:hot}:{dx:120,dy:m.line*.98,fs:76,col:base};
+    };
+    g.words.forEach((w,k)=>{const a=Math.max(offset,(k?w.start:g.start)+shift);if(end-a<.05)return;
+     const {dx,dy,fs,col}=slot(k,Math.min(3,g.words.length));if(k>=3)return;
+     const px=cx+dx,py=Math.round(cy+dy),tag=`{\\pos(${px},${py})\\fscx${fs}\\fscy${fs}\\blur14\\t(0,180,\\blur0)\\fad(140,100)}`;
+     if(c.style==='glow')lines.push(`Dialogue: 0,${assTime(a)},${assTime(end)},Glow,,0,0,0,,{\\pos(${px},${py})\\fscx${fs}\\fscy${fs}\\3c${col}\\blur14\\fad(140,100)}${w.text}`);
+     lines.push(`Dialogue: 1,${assTime(a)},${assTime(end)},Cap,,0,0,0,,{\\c${col}}${tag}${w.text}`);
+    });
+    continue;
+   }
+   g.words.forEach((w,k)=>{const a=Math.max(offset,(k?w.start:g.start)+shift),b=Math.min(limit,(k<g.words.length-1?g.words[k+1].start:g.end)+shift);if(b-a<.02)return;
+    if(c.style==='glow'){const gText=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\3c${hot}}${x.text}{\\3c&HFFFFFF&}`:x.text).join(' ');lines.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Glow,,0,0,0,,${anim(k,g.words.length,'\\blur14')}${gText}`);}
+    const text=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\c${hot}}${x.text}{\\c${base}}`:x.text).join(' ');lines.push(`Dialogue: 1,${assTime(a)},${assTime(b)},Cap,,0,0,0,,${anim(k,g.words.length)}${text}`);});}
   offset=limit;});
  return lines.join('\n')+'\n';
 }
