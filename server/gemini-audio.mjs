@@ -102,6 +102,7 @@ export async function geminiCutWords(job, folder, segments, { signal } = {}) {
   try { tx = JSON.parse(fs.readFileSync(txFile, 'utf8')); } catch {}
   const inside = (w) => segments.some((s) => w.end > s.start - 0.05 && w.start < s.end + 0.05);
   const merged = [...(tx.words || []).filter((w) => !inside(w)), ...parts.flat()].sort((a, b) => a.start - b.start);
-  writeJsonAtomic(txFile, { ...tx, words: merged });
+  const coverage = [...(tx.coverage || []), ...segments.map((s) => [s.start, s.end])];
+  writeJsonAtomic(txFile, { ...tx, raw: false, coverage, words: merged });
   return parts;
 }
