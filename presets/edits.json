@@ -530,6 +530,7 @@
       "captionPosition": "middle",
       "captionReveal": "progressive",
       "captionsEnabled": false,
+      "skipTranscribe": true,
       "captionOffsetMs": 0,
       "hookEnabled": false,
       "hookDuration": 2.4,
