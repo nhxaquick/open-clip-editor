@@ -268,7 +268,8 @@ async function main() {
   const detectedLang = str(x.tinyasr_file_lang(session)) || lang;
   x.tinyasr_file_free(session);
 
-  const finalWords = regions ? toStreamTime(words, regions) : words;
+  const rawWords = regions ? toStreamTime(words, regions) : words;
+  const finalWords = detectedLang === 'km' || lang === 'km' ? mergeKhmerWords(rawWords) : rawWords;
   if (finalWords.length < minWords) {
     throw new Error('Not enough spoken words found. Try a speech-based video or a different language.');
   }
@@ -296,7 +297,39 @@ async function main() {
   });
 }
 
-main().catch((err) => {
-  event({ error: String(err?.message || err) });
-  process.exit(1);
-});
+/** Merge TinyASR Khmer syllable tokens into proper Khmer words using Intl.Segmenter('km'), keeping word timestamps. */
+export function mergeKhmerWords(words) {
+  if (!Array.isArray(words) || !words.length || typeof Intl.Segmenter !== 'function') return words;
+  const isKm = (s) => /[\u1780-\u17FF]/.test(String(s || ''));
+  const seg = new Intl.Segmenter('km', { granularity: 'word' });
+  const out = [];
+  let i = 0;
+  while (i < words.length) {
+    if (!isKm(words[i].text)) { out.push(words[i++]); continue; }
+    const run = [words[i++]];
+    while (i < words.length && isKm(words[i].text) && words[i].start - run.at(-1).end < 0.35) run.push(words[i++]);
+    let joined = '';
+    const spans = run.map((w) => {
+      const a = joined.length;
+      joined += w.text;
+      return { a, b: joined.length, start: w.start, end: w.end };
+    });
+    for (const s of seg.segment(joined)) {
+      const text = s.segment.trim();
+      if (!text) continue;
+      const sa = s.index, sb = sa + s.segment.length;
+      const hit = spans.filter((t) => t.b > sa && t.a < sb);
+      const start = hit[0]?.start ?? run[0].start;
+      const end = Math.max(start + 0.02, hit.at(-1)?.end ?? run.at(-1).end);
+      out.push({ start: +start.toFixed(4), end: +end.toFixed(4), text, probability: 1 });
+    }
+  }
+  return out;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    event({ error: String(err?.message || err) });
+    process.exit(1);
+  });
+}
