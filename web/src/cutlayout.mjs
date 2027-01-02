@@ -24,17 +24,16 @@ export function refit(box,aspect,sw,sh){
  const w=wp/sw,h=hp/sh;return roundBox([clamp(cx-w/2,0,1-w),clamp(cy-h/2,0,1-h),w,h]);
 }
 
-/** Panels for each preset, per shape. */
+/** Panels for each preset, per shape: Gaming (cam + gameplay) and Podcast (2 cameras 50/50). */
 export const PRESETS={
  shorts:[
-  {id:'cam-top',name:'Camera on top',camOut:[0,0,1,.34],gameOut:[0,.34,1,.66],camOnTop:true},
-  {id:'game-top',name:'Gameplay on top',camOut:[0,.66,1,.34],gameOut:[0,0,1,.66],camOnTop:true},
-  {id:'cam-corner',name:'Camera in a corner',camOut:[.05,.04,.44,.17],gameOut:[0,0,1,1],camOnTop:true},
+  {id:'cam-top',name:'Gaming · Cam 34% / Game 66%',camOut:[0,0,1,.34],gameOut:[0,.34,1,.66],camOnTop:true},
+  {id:'podcast-50',name:'Podcast · 2 Cameras 50/50',camOut:[0,0,1,.5],gameOut:[0,.5,1,.5],camOnTop:true},
+  {id:'cam-corner',name:'Gaming · Cam in corner',camOut:[.05,.04,.44,.17],gameOut:[0,0,1,1],camOnTop:true},
  ],
  video:[
-  {id:'cam-corner',name:'Camera in a corner',camOut:[.70,.05,.27,.27],gameOut:[0,0,1,1],camOnTop:true},
-  {id:'side',name:'Side by side',camOut:[0,0,.36,1],gameOut:[.36,0,.64,1],camOnTop:true},
-  {id:'cam-big',name:'Big camera, small game',camOut:[0,0,1,1],gameOut:[.62,.05,.34,.34],camOnTop:false},
+  {id:'podcast-50',name:'Podcast · 2 Cameras 50/50',camOut:[0,0,.5,1],gameOut:[.5,0,.5,1],camOnTop:true},
+  {id:'cam-corner',name:'Gaming · Cam in corner',camOut:[.70,.05,.27,.27],gameOut:[0,0,1,1],camOnTop:true},
  ],
 };
 
