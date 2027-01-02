@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Loader2,Play,Pause,Plus,Minus,Trash2,ArrowUp,ArrowDown,Download,ScissorsLineDashed,ZoomIn,ZoomOut,X,CircleAlert,RectangleVertical,RectangleHorizontal,Check,Sparkles,Film,Type,ScanFace,Captions,LayoutPanelTop,Maximize,Columns2} from 'lucide-react';
 import type {Job,Cut} from './types';import {clock,parseClock} from './logic.mjs';
-import {OUTPUT,PRESETS,defaultLayout,applyPreset,withPanel,withCamera,pixelAspect,shareRatio,coverSource,sameShapeLayout,refit} from './cutlayout.mjs';
+import {OUTPUT,PRESETS,defaultLayout,applyPreset,withPanel,withCamera,pixelAspect,shareRatio,coverSource,sameShapeLayout,refit,boxOf} from './cutlayout.mjs';
 import {TEXT_FONTS,newText,drawTexts,loadFonts,textLayer,drawCaption,type TextItem,type CaptionLook} from './cutText';
 import {cleanCaption,CAPTION_PRESETS,captionGroups,captionAt,wordKey,cutFont} from './cutCaptions.mjs';
 import CutBox from './CutBox';
@@ -21,7 +21,7 @@ const isQuality=(quality:number|undefined):quality is Quality=>QUALITIES.some(([
 const short=(s:{width:number;height:number})=>Math.min(s.width||0,s.height||0);
 type CaptionState={on:boolean;look:CaptionLook;edits:Record<string,string>};
 type CapWord={start:number;end:number;text:string};
-type Look={format:Format;framing:Framing;layouts:Record<Format,Layout|null>;texts:TextItem[];captions:CaptionState};
+type Look={format:Format;framing:Framing;layouts:Record<Format,Layout|null>;fillBoxes?:Record<Format,Box|null>;texts:TextItem[];captions:CaptionState};
 const capState=(c?:Partial<CaptionState>|null):CaptionState=>({on:c?.on??true,look:cleanCaption(c?.look||{}) as CaptionLook,edits:c?.edits&&typeof c.edits==='object'?c.edits as Record<string,string>:{}});
 const busy=(j:Job)=>['queued','running','exporting'].includes(j.status);
 const round=(t:number)=>Number(t.toFixed(2));
@@ -31,8 +31,9 @@ async function call<T>(url:string,init?:RequestInit):Promise<T>{const r=await fe
 const store={get<T>(key:string,fallback:T):T{try{const v=localStorage.getItem(key);return v?JSON.parse(v) as T:fallback;}catch{return fallback;}},set(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));}catch{/* storage can be blocked */}}};
 function loadDraft(id:string):Seg[]{const v=store.get<unknown>(`openclip-cut-${id}`,[]);return Array.isArray(v)?v.filter(s=>Number.isFinite(s?.start)&&Number.isFinite(s?.end)&&s.end>s.start):[];}
 function saveDraft(id:string,segs:Seg[]){if(segs.length)store.set(`openclip-cut-${id}`,segs);else try{localStorage.removeItem(`openclip-cut-${id}`);}catch{/* ignore */}}
+const isBox=(b:unknown):b is Box=>Array.isArray(b)&&b.length===4&&b.every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1)&&b[2]>.01&&b[3]>.01;
 function loadLook(job:Job):Look{const v=store.get<Partial<Look>>(`openclip-cut-look-${job.id}`,{});const format:Format=v.format==='video'||v.format==='shorts'?v.format:job.options.outputFormat==='video'?'video':'shorts';
- return {format,framing:['face','fill','fit','split'].includes(String(v.framing))?v.framing as Framing:format==='video'?'fit':'face',layouts:{shorts:sameShapeLayout(v.layouts?.shorts)?v.layouts!.shorts:null,video:sameShapeLayout(v.layouts?.video)?v.layouts!.video:null},texts:Array.isArray(v.texts)?v.texts.filter(t=>t&&typeof t.text==='string'):[],captions:capState(v.captions)};}
+ return {format,framing:['face','fill','fit','split'].includes(String(v.framing))?v.framing as Framing:format==='video'?'fit':'fill',layouts:{shorts:sameShapeLayout(v.layouts?.shorts)?v.layouts!.shorts:null,video:sameShapeLayout(v.layouts?.video)?v.layouts!.video:null},fillBoxes:{shorts:isBox(v.fillBoxes?.shorts)?v.fillBoxes!.shorts:null,video:isBox(v.fillBoxes?.video)?v.fillBoxes!.video:null},texts:Array.isArray(v.texts)?v.texts.filter(t=>t&&typeof t.text==='string'):[],captions:capState(v.captions)};}
 const mb=(n?:number)=>n?`${(n/1e6).toFixed(n>1e8?0:1)} MB`:'';
 
 function TimeField({label,value,max,onChange}:{label:string;value:number;max:number;onChange:(v:number)=>void}){
@@ -46,12 +47,13 @@ function drawCover(ctx:CanvasRenderingContext2D,v:HTMLVideoElement,[sx,sy,sw,sh]
 }
 
 /** Draws one output frame from the source video: fill, fit (over a blurred copy) or the camera + gameplay layout. */
-function drawFrame(ctx:CanvasRenderingContext2D,v:HTMLVideoElement,cw:number,ch:number,framing:Framing,layout:Layout|null){
+function drawFrame(ctx:CanvasRenderingContext2D,v:HTMLVideoElement,cw:number,ch:number,framing:Framing,layout:Layout|null,fillBox:Box|null=null){
  ctx.fillStyle='#000';ctx.fillRect(0,0,cw,ch);const sw=v.videoWidth,sh=v.videoHeight;if(!sw||!sh||v.readyState<2)return;
  const put=(sx:number,sy:number,w:number,h:number,dx:number,dy:number,dw:number,dh:number)=>drawCover(ctx,v,[sx,sy,w,h],[dx,dy,dw,dh]);
  if(framing==='split'&&layout){const panel=(src:Box,out:Box)=>put(src[0]*sw,src[1]*sh,src[2]*sw,src[3]*sh,out[0]*cw,out[1]*ch,out[2]*cw,out[3]*ch);
   const order=layout.camHidden?['game']:layout.camOnTop?['game','cam']:['cam','game'];for(const k of order)k==='game'?panel(layout.game,layout.gameOut):panel(layout.cam,layout.camOut);return;}
  if(framing==='fit'){ctx.save();ctx.filter=`blur(${Math.round(cw/45)}px)`;put(0,0,sw,sh,-cw*.05,-ch*.05,cw*1.1,ch*1.1);ctx.restore();const s=Math.min(cw/sw,ch/sh);ctx.drawImage(v,(cw-sw*s)/2,(ch-sh*s)/2,sw*s,sh*s);return;}
+ if(framing==='fill'&&fillBox){put(fillBox[0]*sw,fillBox[1]*sh,fillBox[2]*sw,fillBox[3]*sh,0,0,cw,ch);return;}
  put(0,0,sw,sh,0,0,cw,ch);
 }
 
@@ -98,6 +100,8 @@ function CutterFor({job,jobs,onPick,onChanged}:{job:Job;jobs:Job[];onPick:(id:st
   pendingSeek.current={t,play:resume};srcRef.current=want;setSrc(want);}
  const [capWords,setCapWords]=useState<{key:string;words:CapWord[][]}|null>(null),[capBusy,setCapBusy]=useState(false),[capNote,setCapNote]=useState(''),[fixing,setFixing]=useState<string|null>(null);
  const {format,framing,texts}=look,captions=look.captions||capState(null),[sw,sh]=size,out=OUTPUT[format],layout:Layout=(look.layouts[format]||defaultLayout(format,sw,sh)) as Layout,split=framing==='split';
+ const fillBox:Box=(look.fillBoxes?.[format]||boxOf(out.width/out.height,sw,sh)) as Box,fillRatio=shareRatio(out.width/out.height,sw,sh);
+ const setFillBox=(b:Box)=>setLook({fillBoxes:{...(look.fillBoxes||{shorts:null,video:null}),[format]:b}});
  const setSegs=(next:Seg[])=>{setSegsRaw(next);saveDraft(job.id,next);};
  const setLook=(patch:Partial<Look>)=>setLookRaw(old=>{const next={...old,...patch};store.set(`openclip-cut-look-${job.id}`,next);return next;});
  const setLayout=(next:Layout)=>setLook({layouts:{...look.layouts,[format]:next}});
@@ -150,12 +154,12 @@ function CutterFor({job,jobs,onPick,onChanged}:{job:Job;jobs:Job[];onPick:(id:st
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(Math.max(0,Math.min(duration,cur()+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:1))));}};
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
  // Live preview: redraw every animation frame from the source video, with the text on top.
- const latest=useRef({framing,layout,texts,format,captions,capGroups});latest.current={framing,layout,texts,format,captions,capGroups};
+ const latest=useRef({framing,layout,fillBox,texts,format,captions,capGroups});latest.current={framing,layout,fillBox,texts,format,captions,capGroups};
  useEffect(()=>{let frame=0,lastBounds='',lastPreview='',previewDrawnAt=0,lastScene:typeof latest.current|null=null,lastSample='',sampleDrawnAt=0,sampleCanvas:HTMLCanvasElement|null=null;const draw=(now:number)=>{frame=requestAnimationFrame(draw);const c=canvas.current,v=video.current;if(!c||!v)return;const s=latest.current;
   if(pendingSeek.current&&v.readyState<2)return;
   const frameKey=[v.currentSrc,v.currentTime,v.readyState,c.width,c.height].join('|');
   if(s!==lastScene||frameKey!==lastPreview||now-previewDrawnAt>250){const ctx=c.getContext('2d');if(!ctx)return;ctx.imageSmoothingQuality='high';
-   drawFrame(ctx,v,c.width,c.height,s.framing,s.framing==='split'?s.layout:null);
+   drawFrame(ctx,v,c.width,c.height,s.framing,s.framing==='split'?s.layout:null,s.fillBox);
    const cb=s.captions.on?drawCaption(ctx,s.captions.look,captionAt(s.capGroups,cur()),c.width,c.height,{sample:true}):null;
    const b={...drawTexts(ctx,s.texts,c.width,c.height),...(cb?{__caption:cb}:{})},key=JSON.stringify(b);if(key!==lastBounds){lastBounds=key;setBounds(b as Record<string,Box>);}
    lastScene=s;lastPreview=frameKey;previewDrawnAt=now;
@@ -206,15 +210,15 @@ function CutterFor({job,jobs,onPick,onChanged}:{job:Job;jobs:Job[];onPick:(id:st
  function addText(){const t=newText(texts.length);setTexts([...texts,t]);setSelected(t.id);}
  // Export.
  async function exportCut(){setSending(true);setError('');try{const overlay=await textLayer(texts,exportSize.width,exportSize.height);
-  await call<Cut>(`/api/jobs/${job.id}/cuts`,{method:'POST',body:JSON.stringify({segments:segs,format,quality,framing,title,layout:split?layout:undefined,overlay:overlay||undefined,texts,captions:captions.on?{...captions.look,edits:captions.edits}:undefined})});onChanged(await call<Job>(`/api/jobs/${job.id}`));}
+  await call<Cut>(`/api/jobs/${job.id}/cuts`,{method:'POST',body:JSON.stringify({segments:segs,format,quality,framing,title,layout:split?layout:undefined,fillBox:framing==='fill'?fillBox:undefined,overlay:overlay||undefined,texts,captions:captions.on?{...captions.look,edits:captions.edits}:undefined})});onChanged(await call<Job>(`/api/jobs/${job.id}`));}
   catch(e){setError((e as Error).message);}finally{setSending(false);}}
  async function cancelCut(c:Cut){try{await call(`/api/jobs/${job.id}/cuts/${c.id}/cancel`,{method:'POST'});}catch(e){setError((e as Error).message);}}
  async function removeCut(c:Cut){try{onChanged(await call<Job>(`/api/jobs/${job.id}/cuts/${c.id}`,{method:'DELETE'}));}catch(e){setError((e as Error).message);}}
- function loadCut(c:Cut){setSegs(c.segments);setTitle(c.title);if(isQuality(c.quality))setQuality(c.quality);const f=c.format==='video'?'video':'shorts';setLook({format:f,framing:c.framing,texts:Array.isArray(c.texts)?c.texts as TextItem[]:[],captions:c.captions?{on:true,look:cleanCaption(c.captions) as CaptionLook,edits:(c.captions as {edits?:Record<string,string>}).edits||{}}:capState(null),layouts:{...look.layouts,...(c.layout&&sameShapeLayout(c.layout)?{[f]:c.layout}:{})}});}
+ function loadCut(c:Cut){setSegs(c.segments);setTitle(c.title);if(isQuality(c.quality))setQuality(c.quality);const f=c.format==='video'?'video':'shorts';const fb=(c as Cut&{fillBox?:Box}).fillBox;setLook({format:f,framing:c.framing,texts:Array.isArray(c.texts)?c.texts as TextItem[]:[],captions:c.captions?{on:true,look:cleanCaption(c.captions) as CaptionLook,edits:(c.captions as {edits?:Record<string,string>}).edits||{}}:capState(null),layouts:{...look.layouts,...(c.layout&&sameShapeLayout(c.layout)?{[f]:c.layout}:{})},fillBoxes:{...(look.fillBoxes||{shorts:null,video:null}),...(isBox(fb)?{[f]:fb}:{})}});}
  const locked=busy(job),aspect=sw/sh,k=quality/1080,exportSize={width:Math.round(out.width*k/2)*2,height:Math.round(out.height*k/2)*2},upscaled=!!sourceSide&&quality>sourceSide+8;
  const cameraWidth=Math.max(2,Math.round(layout.camOut[2]*exportSize.width/2)*2),cameraHeight=Math.max(2,Math.round(layout.camOut[3]*exportSize.height/2)*2);
  const [,,cropWidth,cropHeight]=coverSource(0,0,layout.cam[2]*sw,layout.cam[3]*sh,cameraWidth,cameraHeight),cameraScale=Math.max(cameraWidth/cropWidth,cameraHeight/cropHeight);
- const framings:[Framing,string,string,React.ReactNode][]=format==='video'?[['fit','Single camera · Whole picture','The full frame, over a blurred copy if it doesn’t fit',<Maximize size={17}/>],['split','Split / Dual camera','Gaming (cam + gameplay) or Podcast (2 cameras 50/50)',<LayoutPanelTop size={17}/>]]:[['face','Single camera · Face follow','Snaps to the speaker’s face in each scene',<ScanFace size={17}/>],['fill','Single camera · Fill','Crops the sides so the picture fills the phone',<Maximize size={17}/>],['fit','Whole picture','Keeps everything, over a blurred copy',<Columns2 size={17}/>],['split','Split / Dual camera','Gaming (cam + gameplay) or Podcast (2 cameras 50/50)',<LayoutPanelTop size={17}/>]];
+ const framings:[Framing,string,string,React.ReactNode][]=format==='video'?[['fit','Single camera · Whole picture','The full frame, over a blurred copy if it doesn’t fit',<Maximize size={17}/>],['fill','Single camera · Manual box','Drag the box onto the speaker or area you want',<Maximize size={17}/>],['split','Split / Dual camera','Gaming (cam + gameplay) or Podcast (2 cameras 50/50)',<LayoutPanelTop size={17}/>]]:[['fill','Single camera · Manual box','Drag the box onto the speaker you want — no auto-detect',<Maximize size={17}/>],['face','Single camera · Auto face','Auto-tracks the speaker (may pick wrong face in groups)',<ScanFace size={17}/>],['fit','Whole picture','Keeps everything, over a blurred copy',<Columns2 size={17}/>],['split','Split / Dual camera','Gaming (cam + gameplay) or Podcast (2 cameras 50/50)',<LayoutPanelTop size={17}/>]];
 
  return <section className="cutter" aria-labelledby="cutter-title">
   <div className="cutter-head"><div><h1 id="cutter-title"><ScissorsLineDashed size={26}/>Video cutter</h1><p className="muted">Pick the parts you want, box the camera and the gameplay, add text, and get one video back.</p></div>
@@ -231,8 +235,12 @@ function CutterFor({job,jobs,onPick,onChanged}:{job:Job;jobs:Job[];onPick:(id:st
       <CutBox box={layout.game} tone="game" label="Gameplay" ratio={gameRatio} lines={[0,.5,1]} selected={selected==='game'} onSelect={()=>setSelected('game')} onChange={b=>setLayout({...layout,game:b})}/>
       {!layout.camHidden&&<CutBox box={layout.cam} tone="cam" label="Camera" ratio={camRatio} lines={[0,.5,1]} selected={selected==='cam'} onSelect={()=>selectCamera('cam')} onChange={b=>setLayout({...layout,cam:b})}/>}
      </div>}
+     {framing==='fill'&&<div className="cut-box-layer">
+      <CutBox box={fillBox} tone="game" label="Camera" ratio={fillRatio} lines={[0,.5,1]} selected={selected==='fill'} onSelect={()=>setSelected('fill')} onChange={setFillBox}/>
+     </div>}
     </div>
     {split&&<p className="cutter-hint"><span className="swatch cam"/>Pink is the camera, <span className="swatch game"/>green is the gameplay. Drag a box to move it, drag a corner to resize. Each box keeps the shape of its panel in the preview.</p>}
+    {framing==='fill'&&<p className="cutter-hint"><span className="swatch game"/>Drag the green box onto the speaker you want, or drag a corner to zoom/resize. <button type="button" className="text-button" onClick={()=>setFillBox(boxOf(out.width/out.height,sw,sh) as Box)}>Reset box</button></p>}
     <div className="cutter-controls">
      <button type="button" className="secondary" onClick={()=>{const v=video.current;if(!v)return;queue.current=null;if(v.paused)v.play().catch(()=>{});else v.pause();}}>{playing?<Pause size={16}/>:<Play size={16}/>}{playing?'Pause':'Play'}</button>
      <span className="cutter-clock" aria-live="off">{clock(t)} / {clock(duration)}</span>

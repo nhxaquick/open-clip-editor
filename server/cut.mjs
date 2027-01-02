@@ -48,6 +48,7 @@ export function validateCut(body={},duration=0){
  const format=body.format==='shorts'?'shorts':body.format==='video'?'video':null;if(!format)throw fail('Choose portrait or landscape');
  const framing=['face','fill','fit','split'].includes(body.framing)?body.framing:format==='video'?'fit':'face';
  const layout=framing==='split'?validateLayout(body.layout):null;
+ const fillBox=framing==='fill'&&validBox(body.fillBox)?body.fillBox.map(round4):null;
  const quality=body.quality===undefined?1080:Number(body.quality);if(!CUT_QUALITIES[quality])throw fail('Choose 720p, 1080p, 1440p (2K) or 2160p (4K)');
  const overlay=body.overlay?decodeOverlay(body.overlay,cutSize(format,quality)):null;
  // The typed text is kept with the cut (not used to render) so "Load these parts" can bring it back for editing.
@@ -55,7 +56,7 @@ export function validateCut(body={},duration=0){
  if(JSON.stringify(texts).length>8000)throw fail('Too much text');
  const title=typeof body.title==='string'?body.title.trim().slice(0,80):'';
  const captions=body.captions?validateCaptions(body.captions,total):null;
- return {segments,format,quality,framing,layout,overlay,texts,captions,title,total};
+ return {segments,format,quality,framing,layout,fillBox,overlay,texts,captions,title,total};
 }
 
 /** Auto captions: the look (cleaned) and word corrections ({start key: text}). Transcribing is CPU work: up to 30 minutes. */
@@ -100,7 +101,7 @@ const f4=v=>v.toFixed(4);
 const panelChain=(box,p)=>`crop=w=iw*${f4(box[2])}:h=ih*${f4(box[3])}:x=iw*${f4(box[0])}:y=ih*${f4(box[1])},scale=${p.w}:${p.h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${p.w}:${p.h},setsar=1`;
 
 /** Picture chain for one part: fill (crop to the shape), fit (whole frame over a blurred copy), or the camera + gameplay layout. */
-export function frameFilter(input,output,{width,height,framing,layout,duration=1,center='0.5'}){
+export function frameFilter(input,output,{width,height,framing,layout,fillBox=null,duration=1,center='0.5'}){
  const size=`${width}:${height}`;
  if(framing==='split'&&layout){
   const game=panelPixels(layout.gameOut,{width,height}),cam=panelPixels(layout.camOut,{width,height}),o=output;
@@ -113,13 +114,14 @@ export function frameFilter(input,output,{width,height,framing,layout,duration=1
  }
  if(framing==='fit')return [`[${input}]fps=60,split=2[${output}b][${output}f]`,`[${output}b]scale=${size}:force_original_aspect_ratio=increase,crop=${size},boxblur=24:2[${output}bg]`,`[${output}f]scale=${size}:force_original_aspect_ratio=decrease[${output}fg]`,`[${output}bg][${output}fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[${output}]`];
  if(framing==='face')return [`[${input}]fps=60,scale=${size}:force_original_aspect_ratio=increase,crop=${size}:x='max(0,min(iw-ow,iw*(${center})-ow/2))':y='(ih-oh)/2',setsar=1,format=yuv420p[${output}]`];
+ if(framing==='fill'&&fillBox)return [`[${input}]fps=60,${panelChain(fillBox,{w:width,h:height})},format=yuv420p[${output}]`];
  return [`[${input}]fps=60,scale=${size}:force_original_aspect_ratio=increase,crop=${size},setsar=1,format=yuv420p[${output}]`];
 }
 
 /** The whole filter graph: each input is one part (already seeked and limited with -ss/-t); a text layer is the last input. */
-export function cutGraph(segments,{width,height,framing,layout=null,overlay=false,captions=null,centers=[]}){
+export function cutGraph(segments,{width,height,framing,layout=null,fillBox=null,overlay=false,captions=null,centers=[]}){
  const lines=[];segments.forEach((s,i)=>{const d=s.end-s.start,ds=d.toFixed(3);
-  lines.push(...frameFilter(`${i}:v`,`f${i}`,{width,height,framing,layout,duration:d,center:centers[i]||'0.5'}));
+  lines.push(...frameFilter(`${i}:v`,`f${i}`,{width,height,framing,layout,fillBox,duration:d,center:centers[i]||'0.5'}));
   lines.push(`[f${i}]trim=duration=${ds},setpts=PTS-STARTPTS[v${i}]`);
   lines.push(`[${i}:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration=${ds},asetpts=N/SR/TB,afade=t=in:d=0.01,afade=t=out:st=${Math.max(0,d-.02).toFixed(3)}:d=0.02[a${i}]`);});
  lines.push(segments.map((_,i)=>`[v${i}][a${i}]`).join('')+`concat=n=${segments.length}:v=1:a=1[${overlay||captions?'vc':'v'}][a]`);
@@ -133,7 +135,7 @@ export function cutGraph(segments,{width,height,framing,layout=null,overlay=fals
  * Render a cut to work/<job>/exports/cut-<id>.mp4. Long streams imported as a light copy read each part from its
  * full-quality section; if that fails the part comes from the light copy and the result says so.
  */
-export async function renderCut(job,folder,{id,segments,format,quality=1080,framing,layout=null,overlay=null,captions=null},{signal,onProgress,runCommand=run,probeFile=probe,section=ensureSection,words=cutWords}={}){
+export async function renderCut(job,folder,{id,segments,format,quality=1080,framing,layout=null,fillBox=null,overlay=null,captions=null},{signal,onProgress,runCommand=run,probeFile=probe,section=ensureSection,words=cutWords}={}){
  const {width,height}=cutSize(format,quality),{crf,preset}=CUT_QUALITIES[quality],dir=path.join(folder,'exports'),work=path.join(folder,'cuts');fs.mkdirSync(dir,{recursive:true});fs.mkdirSync(work,{recursive:true});
  const out=path.join(dir,`cut-${id}.mp4`),temp=path.join(dir,`cut-${id}.partial.mp4`),graph=path.join(work,`${id}.ffscript`),text=path.join(work,`${id}.text.png`),total=segments.reduce((n,s)=>n+s.end-s.start,0);
  let preview=false,previewReason='',sourceSide=0;const inputs=[],centers=[];
@@ -154,7 +156,7 @@ export async function renderCut(job,folder,{id,segments,format,quality=1080,fram
  if(overlay){fs.writeFileSync(text,overlay);inputs.push('-i',text);}
  // Captions are laid out on the shape's 1080p canvas (PlayRes); libass scales them to the export size.
  let caps=null;if(captions){const parts=await words(job,folder,segments,{signal});fs.writeFileSync(path.join(work,`${id}.ass`),captionsAss(parts,segments,captions,CUT_FORMATS[format]));caps={file:`cuts/${id}.ass`,fontsdir:path.relative(folder,path.join(ROOT,'web','public','fonts')).split(path.sep).join('/')};}
- fs.writeFileSync(graph,cutGraph(segments,{width,height,framing,layout,overlay:!!overlay,captions:caps,centers}));
+ fs.writeFileSync(graph,cutGraph(segments,{width,height,framing,layout,fillBox,overlay:!!overlay,captions:caps,centers}));
  try{
   await runCommand('ffmpeg',['-hide_banner','-nostdin','-y',...inputs,...await filterScriptArgs(graph),'-map','[v]','-map','[a]','-r','60','-t',total.toFixed(3),'-c:v','libx264','-preset',preset,'-crf',String(crf),'-threads','4','-c:a','aac','-b:a','160k','-ar','48000','-ac','2','-movflags','+faststart','-progress','pipe:1','-nostats',temp],{cwd:folder,signal,timeout:0,idleTimeout:10*60*1000,logFile:path.join(work,`${id}.log`),onLine:line=>{const m=line.match(/^out_time_us=(\d+)/);if(m)onProgress?.(Math.min(1,Number(m[1])/1e6/Math.max(.1,total)));}});
   const meta=await probeFile(temp,{signal});if(meta.width!==width||meta.height!==height)throw new Error('The cut came out in the wrong size');
