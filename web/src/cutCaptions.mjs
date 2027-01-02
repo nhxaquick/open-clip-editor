@@ -13,6 +13,7 @@ export const CUT_FONTS=[
  {id:'luckiest',name:'Luckiest Guy',family:'Luckiest Guy',weight:400,file:'LuckiestGuy-Regular.ttf',em:.8159},
  {id:'bangers',name:'Bangers',family:'Bangers',weight:400,file:'Bangers-Regular.ttf',em:.5692},
  {id:'comic',name:'Comic Neue Bold',family:'Comic Neue',weight:700,file:'ComicNeue-Bold.ttf',em:.7407},
+ {id:'khmer',name:'Noto Sans Khmer (ខ្មែរ)',family:'Noto Sans Khmer',weight:700,file:'NotoSansKhmer-Bold.ttf',em:.5371},
 ];
 export const cutFont=id=>CUT_FONTS.find(f=>f.id===id)||CUT_FONTS[0];
 
