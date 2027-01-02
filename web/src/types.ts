@@ -2,7 +2,7 @@ export type Word={start:number;end:number;text:string;probability?:number};
 export type Settings={count:number|'auto';model:string;language:string;picker:string;style:string;threshold:number;punchIn:boolean;progressBar:boolean;faceTrack:boolean;
  // Reference template contract (docs/EDIT-CONTRACT.md).
  // (string&{}) keeps the known values as hints while App.tsx still assigns plain strings from form controls.
- captionPosition?:'lower'|'middle'|'center'|'upper'|'seam'|(string&{});stackStyle?:'panels'|'card';framing?:'center'|'face'|'fit'|'editorial'|'letterbox'|(string&{});letterboxAspect?:'3:4'|'4:5'|(string&{});watermark?:string;watermarkY?:number;flashColor?:'auto'|`#${string}`;grade?:'none'|'vivid'|'mono-peaks'|(string&{});[key:string]:unknown};
+ captionPosition?:'lower'|'middle'|'center'|'upper'|'seam'|(string&{});stackStyle?:'panels'|'card'|'podcast';framing?:'center'|'face'|'fit'|'editorial'|'letterbox'|(string&{});letterboxAspect?:'3:4'|'4:5'|(string&{});watermark?:string;watermarkY?:number;flashColor?:'auto'|`#${string}`;grade?:'none'|'vivid'|'mono-peaks'|(string&{});[key:string]:unknown};
 // Editing contract (docs/EDIT-CONTRACT.md): all times are source seconds.
 export type Range={start:number;end:number};
 export type EffectType='zoom'|'shake'|'flash'|'freeze'|'replay'|'sfx'|'pop'|'label';

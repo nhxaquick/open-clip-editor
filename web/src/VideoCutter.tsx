@@ -9,7 +9,7 @@ import './cutter.css';
 
 type Seg={start:number;end:number};
 type Box=[number,number,number,number];
-type Layout={cam:Box;game:Box;camOut:Box;gameOut:Box;camOnTop:boolean;camHidden:boolean};
+type Layout={cam:Box;game:Box;camOut:Box;gameOut:Box;camOnTop:boolean;camHidden:boolean;cardStyle?:boolean};
 type Format='shorts'|'video';type Framing='face'|'fill'|'fit'|'split';
 type Bucket={t:number;loud:number;laugh:number;hype:number;cue:number};
 type Candidate={start:number;end:number;score:number;category:string;title:string;reasons?:string[]};
@@ -50,7 +50,14 @@ function drawCover(ctx:CanvasRenderingContext2D,v:HTMLVideoElement,[sx,sy,sw,sh]
 function drawFrame(ctx:CanvasRenderingContext2D,v:HTMLVideoElement,cw:number,ch:number,framing:Framing,layout:Layout|null,fillBox:Box|null=null){
  ctx.fillStyle='#000';ctx.fillRect(0,0,cw,ch);const sw=v.videoWidth,sh=v.videoHeight;if(!sw||!sh||v.readyState<2)return;
  const put=(sx:number,sy:number,w:number,h:number,dx:number,dy:number,dw:number,dh:number)=>drawCover(ctx,v,[sx,sy,w,h],[dx,dy,dw,dh]);
- if(framing==='split'&&layout){const panel=(src:Box,out:Box)=>put(src[0]*sw,src[1]*sh,src[2]*sw,src[3]*sh,out[0]*cw,out[1]*ch,out[2]*cw,out[3]*ch);
+ if(framing==='split'&&layout){
+  const card=!!layout.cardStyle;
+  if(card){ctx.save();ctx.filter=`blur(${Math.round(cw/45)}px) brightness(0.42)`;put(0,0,sw,sh,-cw*.05,-ch*.05,cw*1.1,ch*1.1);ctx.restore();}
+  const panel=(src:Box,out:Box)=>{const dx=out[0]*cw,dy=out[1]*ch,dw=out[2]*cw,dh=out[3]*ch;
+   if(!card){put(src[0]*sw,src[1]*sh,src[2]*sw,src[3]*sh,dx,dy,dw,dh);return;}
+   const r=Math.max(6,Math.round(Math.min(dw,dh)*.032));
+   ctx.save();ctx.beginPath();ctx.roundRect(dx,dy,dw,dh,r);ctx.clip();put(src[0]*sw,src[1]*sh,src[2]*sw,src[3]*sh,dx,dy,dw,dh);ctx.restore();
+   ctx.save();ctx.strokeStyle='rgba(255,255,255,0.23)';ctx.lineWidth=Math.max(1,cw/720);ctx.beginPath();ctx.roundRect(dx,dy,dw,dh,r);ctx.stroke();ctx.restore();};
   const order=layout.camHidden?['game']:layout.camOnTop?['game','cam']:['cam','game'];for(const k of order)k==='game'?panel(layout.game,layout.gameOut):panel(layout.cam,layout.camOut);return;}
  if(framing==='fit'){ctx.save();ctx.filter=`blur(${Math.round(cw/45)}px)`;put(0,0,sw,sh,-cw*.05,-ch*.05,cw*1.1,ch*1.1);ctx.restore();const s=Math.min(cw/sw,ch/sh);ctx.drawImage(v,(cw-sw*s)/2,(ch-sh*s)/2,sw*s,sh*s);return;}
  if(framing==='fill'&&fillBox){put(fillBox[0]*sw,fillBox[1]*sh,fillBox[2]*sw,fillBox[3]*sh,0,0,cw,ch);return;}
@@ -296,7 +303,7 @@ function CutterFor({job,jobs,onPick,onChanged}:{job:Job;jobs:Job[];onPick:(id:st
      </div>}
      <div className="cut-shapes" role="radiogroup" aria-label="Framing">{framings.map(([id,name,about,icon])=><button type="button" role="radio" key={id} aria-checked={framing===id} className={framing===id?'selected':''} onClick={()=>setLook({framing:id})}>{icon}<span><strong>{name}</strong><small>{about}</small></span>{framing===id&&<Check size={15}/>}</button>)}</div>
      {split&&<div className="cut-layout-tools">
-      <div className="cut-presets" role="group" aria-label="Layout presets">{PRESETS[format].map(p=><button type="button" key={p.id} className="chip" onClick={()=>setLayout(applyPreset(layout,p,format,sw,sh) as Layout)}>{p.name}</button>)}<button type="button" className="chip" onClick={()=>setLayout(defaultLayout(format,sw,sh) as Layout)}>Reset</button></div>
+      <div className="cut-presets" role="group" aria-label="Layout presets">{PRESETS[format].map(p=><button type="button" key={p.id} className="chip" onClick={()=>setLayout(applyPreset(layout,p,format,sw,sh) as Layout)}>{p.name}</button>)}<button type="button" className={`chip${layout.cardStyle?' on':''}`} aria-pressed={!!layout.cardStyle} onClick={()=>setLayout({...layout,cardStyle:!layout.cardStyle})}>Rounded cards</button><button type="button" className="chip" onClick={()=>setLayout(defaultLayout(format,sw,sh) as Layout)}>Reset</button></div>
       <div className="cut-layout-row"><button type="button" className="secondary" disabled={camBusy} title="Looks for the streamer’s camera around the playhead" onClick={findCamera}>{camBusy?<Loader2 className="spin" size={15}/>:<ScanFace size={15}/>}Find the camera here</button>
        <label className="check-option"><input type="checkbox" checked={!layout.camHidden} onChange={e=>setLayout({...layout,camHidden:!e.target.checked})}/>Show camera</label>
        <label className="check-option"><input type="checkbox" checked={layout.camOnTop} disabled={layout.camHidden} onChange={e=>setLayout({...layout,camOnTop:e.target.checked})}/>Camera in front</label></div>

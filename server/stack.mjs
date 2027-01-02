@@ -3,6 +3,7 @@
 // moved or resized in the editor; boxes are [x, y, w, h] as shares (0-1) of the source frame.
 import fs from 'node:fs';import path from 'node:path';
 import {run} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';
+import {ensureCardMask} from './card-mask.mjs';
 
 import {validBox,stackPanels,defaultGameBox,STACK_SPLIT_MIN,STACK_SPLIT_MAX,CARD,cardCamBox,ZOOM,zoomBox} from '../web/src/logic.mjs';
 export {validBox,stackPanels,defaultGameBox,CARD,cardCamBox};
@@ -23,6 +24,21 @@ export function stackFilters({camBox,gameBox,top,bottom,zooms=[],face=null,style
    `[gamesrc]${panel(gameBox,game.h,'gamepanel')}`,`[cardbg][gamepanel]overlay=0:${game.y}[cardbase]`,
    ...camLines,`${png('cam-card-mask.png')},format=gray[cardmask]`,'[campanel]format=rgba[camrgba]','[camrgba][cardmask]alphamerge[camround]',
    `[cardbase][camround]overlay=${cam.x}:${cam.y}[cardcam]`,`${png('cam-card-frame.png')}[cardframe]`,'[cardcam][cardframe]overlay=0:0,setsar=1[framed]'];
+ }
+ if(style==='podcast'){
+  const pw=1016,ph=892,px=32,py1=48,py2=980;
+  const esc=p=>p.replace(/\\/g,'/').replace(/:/g,'\\:');
+  const {maskPath,borderPath}=ensureCardMask(pw,ph,28);
+  const camLines=zooms.length?[`[camsrc]${panel(camBox,ph,'camwide',pw)}`,`[zoomsrc]${panel(zoomBox(camBox,face),ph,'camtight',pw)}`,`[camwide][camtight]overlay=0:0:enable='${when}'[campanel]`]:[`[camsrc]${panel(camBox,ph,'campanel',pw)}`];
+  return [`[cutv]split=${zooms.length?4:3}[camsrc]${zooms.length?'[zoomsrc]':''}[gamesrc][bgsrc]`,
+   '[bgsrc]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=8:2,scale=1080:1920,eq=brightness=-0.15,setsar=1[podbg]',
+   ...camLines,`[gamesrc]${panel(gameBox,ph,'gamepanel',pw)}`,
+   `movie='${esc(maskPath)}',format=gray[podmask]`,`[podmask]split=2[pm1][pm2]`,
+   `movie='${esc(borderPath)}'[podborder]`,`[podborder]split=2[pb1][pb2]`,
+   '[campanel]format=rgba[camrgba]','[camrgba][pm1]alphamerge[camround]',
+   '[gamepanel]format=rgba[gamergba]','[gamergba][pm2]alphamerge[gameround]',
+   `[podbg][camround]overlay=${px}:${py1}[p1]`,`[p1][pb1]overlay=${px}:${py1}[p2]`,
+   `[p2][gameround]overlay=${px}:${py2}[p3]`,`[p3][pb2]overlay=${px}:${py2},setsar=1[framed]`];
  }
  if(!zooms.length)return ['[cutv]split=2[camsrc][gamesrc]',`[camsrc]${panel(camBox,top,'campanel')}`,`[gamesrc]${panel(gameBox,bottom,'gamepanel')}`,'[campanel][gamepanel]vstack=inputs=2,setsar=1[framed]'];
  // Reaction zooms: a tighter crop of the cam shown over the normal cam panel during each window (hard cuts, as clip edits do).
@@ -46,12 +62,13 @@ export async function detectFacecam({file,shift=0,start,end,out,signal,runWorker
 export function stackPlan(options,detected,sourceAspect=16/9){
  const manual=validBox(options.camBox),camBox=manual?options.camBox:detected?.found&&validBox(detected.box)?detected.box:null;
  if(!camBox)return null;
- const style=options.stackStyle==='card'?'card':'panels';
- const {top,bottom}=style==='card'?{top:1920-CARD.game.h,bottom:CARD.game.h}:stackPanels(camBox,{split:options.stackSplit,sourceAspect});
+ const style=options.stackStyle==='card'?'card':options.stackStyle==='podcast'?'podcast':'panels';
+ const {top,bottom}=style==='card'?{top:1920-CARD.game.h,bottom:CARD.game.h}:style==='podcast'?{top:892,bottom:892}:stackPanels(camBox,{split:options.stackSplit,sourceAspect});
  const gameBox=validBox(options.gameBox)?options.gameBox:defaultGameBox(bottom,sourceAspect);
  // The streamer's face inside the cam (for reaction zooms); a manual box uses the detected face only if it lies inside.
  const f=detected?.face,face=Array.isArray(f)&&f[0]>=camBox[0]&&f[1]>=camBox[1]&&f[0]+f[2]<=camBox[0]+camBox[2]&&f[1]+f[3]<=camBox[1]+camBox[3]?f:null;
- return {camBox:style==='card'?cardCamBox(camBox,face,sourceAspect):camBox,gameBox,top,bottom,face,style,note:`${style==='card'?'Glow card facecam':'Facecam on top'} · ${manual?'your box':'found automatically'}`};
+ const label=style==='card'?'Glow card facecam':style==='podcast'?'Podcast 50/50 cards':'Facecam on top';
+ return {camBox:style==='card'?cardCamBox(camBox,face,sourceAspect):camBox,gameBox,top,bottom,face,style,note:`${label} · ${manual?'your box':'found automatically'}`};
 }
 
 /** Find the facecam for a clip, reading a full-quality section for long streams. Cached in clips/<id>.facecam.json. */

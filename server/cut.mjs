@@ -8,6 +8,7 @@ import {validBox} from '../web/src/logic.mjs';
 import {cleanCaption,captionGroups,captionMetrics,cutFont} from '../web/src/cutCaptions.mjs';
 import {ensureTranscribed} from './scan.mjs';import {PYTHON,ROOT} from './config.mjs';
 import {cropFraction,mapFaceTrack,cropCenterExpression} from './framing.mjs';
+import {ensureCardMask} from './card-mask.mjs';
 
 export const CUT_FORMATS={
  video:{width:1920,height:1080,label:'Landscape 16:9'},
@@ -25,7 +26,7 @@ export function validateLayout(layout){
  if(!layout||typeof layout!=='object')throw fail('Set the camera and gameplay boxes');
  for(const k of ['cam','game','camOut','gameOut'])if(!validBox(layout[k]))throw fail(`Invalid ${k} box: use [x, y, width, height] inside the frame`);
  for(const k of ['camOut','gameOut'])if(layout[k][2]<.05||layout[k][3]<.05)throw fail('Each panel must cover at least 5% of the video');
- return {cam:layout.cam.map(round4),game:layout.game.map(round4),camOut:layout.camOut.map(round4),gameOut:layout.gameOut.map(round4),camOnTop:layout.camOnTop!==false,camHidden:layout.camHidden===true};
+ return {cam:layout.cam.map(round4),game:layout.game.map(round4),camOut:layout.camOut.map(round4),gameOut:layout.gameOut.map(round4),camOnTop:layout.camOnTop!==false,camHidden:layout.camHidden===true,cardStyle:layout.cardStyle===true};
 }
 const round4=v=>+Math.max(0,Math.min(1,v)).toFixed(4);
 
@@ -112,6 +113,26 @@ export function frameFilter(input,output,{width,height,framing,layout,fillBox=nu
  const size=`${width}:${height}`;
  if(framing==='split'&&layout){
   const game=panelPixels(layout.gameOut,{width,height}),cam=panelPixels(layout.camOut,{width,height}),o=output;
+  if(layout.cardStyle){
+   const esc=p=>p.replace(/\\/g,'/').replace(/:/g,'\\:');
+   const bgW=width>height?480:270,bgH=width>height?270:480;
+   const lines=[`[${input}]fps=60,split=${layout.camHidden?2:3}[${o}sbg]${layout.camHidden?`[${o}sg]`:`[${o}sg][${o}sc]`}`,
+    `[${o}sbg]scale=${bgW}:${bgH}:force_original_aspect_ratio=increase,crop=${bgW}:${bgH},boxblur=8:2,scale=${width}:${height},eq=brightness=-0.15,setsar=1[${o}bg]`];
+   const addCard=(src,panel,tag,base,out,final)=>{
+    const {maskPath,borderPath}=ensureCardMask(panel.w,panel.h);
+    lines.push(`[${o}s${tag}]${panelChain(src,panel)},format=rgba[${o}${tag}raw]`,
+     `movie='${esc(maskPath)}',format=gray[${o}${tag}m]`,
+     `[${o}${tag}raw][${o}${tag}m]alphamerge[${o}${tag}r]`,
+     `movie='${esc(borderPath)}'${''}[${o}${tag}b]`,
+     `[${base}][${o}${tag}r]overlay=${panel.x}:${panel.y}:eof_action=pass[${o}${tag}o]`,
+     `[${o}${tag}o][${o}${tag}b]overlay=${panel.x}:${panel.y}:eof_action=pass${final?',format=yuv420p':''}[${out}]`);
+   };
+   if(layout.camHidden){addCard(layout.game,game,'g',`${o}bg`,o,true);return lines;}
+   const [first,second]=layout.camOnTop?[[layout.game,game,'g'],[layout.cam,cam,'c']]:[[layout.cam,cam,'c'],[layout.game,game,'g']];
+   addCard(first[0],first[1],first[2],`${o}bg`,`${o}l`,false);
+   addCard(second[0],second[1],second[2],`${o}l`,o,true);
+   return lines;
+  }
   const lines=[`color=c=black:s=${width}x${height}:r=60:d=${duration.toFixed(3)}[${o}bg]`];
   if(layout.camHidden){lines.push(`[${input}]fps=60,${panelChain(layout.game,game)}[${o}g]`,`[${o}bg][${o}g]overlay=${game.x}:${game.y}:eof_action=pass,format=yuv420p[${o}]`);return lines;}
   lines.push(`[${input}]fps=60,split=2[${o}sg][${o}sc]`,`[${o}sg]${panelChain(layout.game,game)}[${o}g]`,`[${o}sc]${panelChain(layout.cam,cam)}[${o}c]`);

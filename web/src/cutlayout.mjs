@@ -27,20 +27,20 @@ export function refit(box,aspect,sw,sh){
 /** Panels for each preset, per shape: Gaming (cam + gameplay) and Podcast (2 cameras 50/50). */
 export const PRESETS={
  shorts:[
-  {id:'cam-top',name:'Gaming · Cam 34% / Game 66%',camOut:[0,0,1,.34],gameOut:[0,.34,1,.66],camOnTop:true},
-  {id:'podcast-50',name:'Podcast · 2 Cameras 50/50',camOut:[0,0,1,.5],gameOut:[0,.5,1,.5],camOnTop:true},
-  {id:'cam-corner',name:'Gaming · Cam in corner',camOut:[.05,.04,.44,.17],gameOut:[0,0,1,1],camOnTop:true},
+  {id:'cam-top',name:'Gaming · Cam 34% / Game 66%',camOut:[0,0,1,.34],gameOut:[0,.34,1,.66],camOnTop:true,cardStyle:false},
+  {id:'podcast-50',name:'Podcast · 2 Cameras 50/50',camOut:[.03,.025,.94,.465],gameOut:[.03,.51,.94,.465],camOnTop:true,cardStyle:true},
+  {id:'cam-corner',name:'Gaming · Cam in corner',camOut:[.05,.04,.44,.17],gameOut:[0,0,1,1],camOnTop:true,cardStyle:false},
  ],
  video:[
-  {id:'podcast-50',name:'Podcast · 2 Cameras 50/50',camOut:[0,0,.5,1],gameOut:[.5,0,.5,1],camOnTop:true},
-  {id:'cam-corner',name:'Gaming · Cam in corner',camOut:[.70,.05,.27,.27],gameOut:[0,0,1,1],camOnTop:true},
+  {id:'podcast-50',name:'Podcast · 2 Cameras 50/50',camOut:[.025,.04,.465,.92],gameOut:[.51,.04,.465,.92],camOnTop:true,cardStyle:true},
+  {id:'cam-corner',name:'Gaming · Cam in corner',camOut:[.70,.05,.27,.27],gameOut:[0,0,1,1],camOnTop:true,cardStyle:false},
  ],
 };
 
 /** A preset applied to a layout: new panels, and each source box re-shaped to its panel (keeping where it was). */
 export function applyPreset(layout,preset,format,sw,sh){
  const {width,height}=OUTPUT[format];
- return {...layout,camOut:[...preset.camOut],gameOut:[...preset.gameOut],camOnTop:preset.camOnTop,
+ return {...layout,camOut:[...preset.camOut],gameOut:[...preset.gameOut],camOnTop:preset.camOnTop,cardStyle:!!preset.cardStyle,
   cam:refit(layout.cam,pixelAspect(preset.camOut,width,height),sw,sh),game:refit(layout.game,pixelAspect(preset.gameOut,width,height),sw,sh)};
 }
 
@@ -48,7 +48,7 @@ export function applyPreset(layout,preset,format,sw,sh){
 export function defaultLayout(format,sw=1920,sh=1080){
  const preset=PRESETS[format][0],{width,height}=OUTPUT[format],camAspect=pixelAspect(preset.camOut,width,height),gameAspect=pixelAspect(preset.gameOut,width,height);
  const cam=boxOf(camAspect,sw,sh,{scale:.26,cx:.14,cy:.16});
- return {cam,game:boxOf(gameAspect,sw,sh),camOut:[...preset.camOut],gameOut:[...preset.gameOut],camOnTop:true,camHidden:false};
+ return {cam,game:boxOf(gameAspect,sw,sh),camOut:[...preset.camOut],gameOut:[...preset.gameOut],camOnTop:true,camHidden:false,cardStyle:!!preset.cardStyle};
 }
 
 /** When a panel changes shape, its source box follows. */

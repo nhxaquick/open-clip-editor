@@ -39,7 +39,7 @@ export function validateOptions(input={}){
  // Stacked facecam layout (server/stack.mjs): boxes are [x,y,w,h] shares of the source frame; null means automatic.
  for(const k of ['camBox','gameBox'])if(out[k]!==null&&!validBox(out[k]))throw new Error(`Invalid ${k}: use [x, y, width, height] inside the frame`);
  if(!['off','zoom'].includes(out.camTakeover))throw new Error('Invalid camTakeover');
- if(!['panels','card'].includes(out.stackStyle))throw new Error('Invalid stackStyle');
+ if(!['panels','card','podcast'].includes(out.stackStyle))throw new Error('Invalid stackStyle');
  if(out.stackSplit!==null&&(typeof out.stackSplit!=='number'||!Number.isFinite(out.stackSplit)||out.stackSplit<SPLIT_MIN||out.stackSplit>SPLIT_MAX))throw new Error(`Invalid stackSplit: choose ${SPLIT_MIN}–${SPLIT_MAX}`);
  // Template contract (docs/EDIT-CONTRACT.md): black letterbox band, faded @handle watermark, flash tint and colour grade.
  if(!['4:5','3:4'].includes(out.letterboxAspect))throw new Error('Invalid letterboxAspect');

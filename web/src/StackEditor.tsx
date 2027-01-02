@@ -4,16 +4,16 @@ import {stackPanels,defaultGameBox,coverRect,validBox,CARD,cardCamBox,zoomBox} f
 
 type Box=[number,number,number,number];
 export type Facecam={found:boolean;box:Box|null;full?:boolean;face?:Box|null}|null;
-export type StackLayout={camBox:Box;gameBox:Box;top:number;card?:boolean;face?:Box|null;zooms?:[number,number][]};
+export type StackLayout={camBox:Box;gameBox:Box;top:number;card?:boolean;podcast?:boolean;face?:Box|null;zooms?:[number,number][]};
 type Value={camBox?:unknown;gameBox?:unknown;stackSplit?:unknown;[k:string]:unknown};
 const FALLBACK_CAM:Box=[0,0,.25,.25];
 
 /** The boxes and panel split the export will use (manual boxes win over the detected cam). Null when no cam is known. */
 export function stackLayout(value:Value,facecam:Facecam,sourceAspect:number):StackLayout|null{
  const cam=validBox(value.camBox)?value.camBox as Box:facecam?.found&&validBox(facecam.box)?facecam.box as Box:null;if(!cam)return null;
- const card=value.stackStyle==='card',{top,bottom}=card?{top:1920-CARD.game.h,bottom:CARD.game.h}:stackPanels(cam,{split:typeof value.stackSplit==='number'?value.stackSplit:null,sourceAspect});
+ const card=value.stackStyle==='card',podcast=value.stackStyle==='podcast',{top,bottom}=card?{top:1920-CARD.game.h,bottom:CARD.game.h}:podcast?{top:892,bottom:892}:stackPanels(cam,{split:typeof value.stackSplit==='number'?value.stackSplit:null,sourceAspect});
  const face=Array.isArray(facecam?.face)?facecam.face as Box:null;
- return {camBox:card?cardCamBox(cam,face,sourceAspect) as Box:cam,gameBox:validBox(value.gameBox)?value.gameBox as Box:defaultGameBox(bottom,sourceAspect) as Box,top,card,face:face&&face[0]>=cam[0]&&face[1]>=cam[1]&&face[0]+face[2]<=cam[0]+cam[2]&&face[1]+face[3]<=cam[1]+cam[3]?face:null};
+ return {camBox:card?cardCamBox(cam,face,sourceAspect) as Box:cam,gameBox:validBox(value.gameBox)?value.gameBox as Box:defaultGameBox(bottom,sourceAspect) as Box,top,card,podcast,face:face&&face[0]>=cam[0]&&face[1]>=cam[1]&&face[0]+face[2]<=cam[0]+cam[2]&&face[1]+face[3]<=cam[1]+cam[3]?face:null};
 }
 
 /** Draw a frame of `video` as the stacked 9:16 layout. */
@@ -22,7 +22,15 @@ function paint(canvas:HTMLCanvasElement,video:HTMLVideoElement,layout:StackLayou
  const W=canvas.width,H=canvas.height,top=Math.round(H*layout.top/1920);
  const draw=(box:Box,y:number,h:number)=>{const [x,yy,w,hh]=coverRect(box,W/h,sourceAspect);ctx.drawImage(video,x*vw,yy*vh,w*vw,hh*vh,0,y,W,h);};
  try{
-  if(layout.card){
+  if(layout.podcast){
+   const s=W/1080,pw=1016*s,ph=892*s,px=32*s,py1=48*s,py2=980*s,r=28*s;
+   ctx.save();ctx.filter='blur(14px) brightness(0.42)';ctx.drawImage(video,0,0,vw,vh,-W*.4,0,W*1.8,H);ctx.restore();
+   const drawCard=(box:Box,y:number)=>{const [x,yy,w,hh]=coverRect(box,pw/ph,sourceAspect);
+    ctx.save();ctx.beginPath();ctx.roundRect(px,y,pw,ph,r);ctx.clip();ctx.drawImage(video,x*vw,yy*vh,w*vw,hh*vh,px,y,pw,ph);ctx.restore();
+    ctx.save();ctx.strokeStyle='rgba(255,255,255,0.23)';ctx.lineWidth=Math.max(1,1.6*s);ctx.beginPath();ctx.roundRect(px,y,pw,ph,r);ctx.stroke();ctx.restore();};
+   const t=video.currentTime,tight=layout.zooms?.some(([a,b])=>t>=a&&t<b);
+   drawCard(tight?zoomBox(layout.camBox,layout.face||null) as Box:layout.camBox,py1);drawCard(layout.gameBox,py2);
+  }else if(layout.card){
    // Glow Card: blurred gameplay behind, the gameplay band, then the rounded cam with a glowing cream edge.
    const s=W/1080,{cam,game}=CARD;ctx.save();ctx.filter='blur(14px) brightness(0.92)';ctx.drawImage(video,0,0,vw,vh,-W*.4,0,W*1.8,H);ctx.restore();
    const gy=game.y*s,gh=game.h*s,[gx,gyy,gw,ghh]=coverRect(layout.gameBox,W/gh,sourceAspect);ctx.drawImage(video,gx*vw,gyy*vh,gw*vw,ghh*vh,0,gy,W,gh);
