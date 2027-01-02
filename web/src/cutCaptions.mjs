@@ -13,26 +13,29 @@ export const CUT_FONTS=[
  {id:'luckiest',name:'Luckiest Guy',family:'Luckiest Guy',weight:400,file:'LuckiestGuy-Regular.ttf',em:.8159},
  {id:'bangers',name:'Bangers',family:'Bangers',weight:400,file:'Bangers-Regular.ttf',em:.5692},
  {id:'comic',name:'Comic Neue Bold',family:'Comic Neue',weight:700,file:'ComicNeue-Bold.ttf',em:.7407},
+ {id:'kantumruy',name:'Kantumruy Pro (ខ្មែរ)',family:'Kantumruy Pro',weight:700,file:'KantumruyPro-Bold.ttf',em:.6720},
  {id:'khmer',name:'Noto Sans Khmer (ខ្មែរ)',family:'Noto Sans Khmer',weight:700,file:'NotoSansKhmer-Bold.ttf',em:.5371},
 ];
 export const cutFont=id=>CUT_FONTS.find(f=>f.id===id)||CUT_FONTS[0];
 
 /** Caption look: like a text item (font, size as a share of the video width, colours, outline/box/shadow, position), plus the spoken word's highlight and how many words show at once. */
-export const CAPTION_DEFAULT={font:'anton',size:.075,color:'#ffffff',highlight:'#ffe600',style:'outline',boxColor:'#000000',upper:true,words:3,x:.5,y:.7};
+export const CAPTION_DEFAULT={font:'anton',size:.075,color:'#ffffff',highlight:'#ffe600',style:'outline',boxColor:'#000000',upper:true,words:3,motion:'none',x:.5,y:.7};
 export const CAPTION_PRESETS=[
- {id:'bold',name:'Bold pop',look:{font:'anton',size:.08,color:'#ffffff',highlight:'#ffe600',style:'outline',upper:true,words:3}},
- {id:'boxed',name:'Boxed',look:{font:'anton',size:.075,color:'#ffffff',highlight:'#ffe600',style:'box',boxColor:'#000000',upper:true,words:2}},
- {id:'comic',name:'Comic',look:{font:'luckiest',size:.07,color:'#ffffff',highlight:'#4cff6a',style:'outline',upper:true,words:3}},
- {id:'one',name:'One word',look:{font:'bangers',size:.11,color:'#ffffff',highlight:'#ffffff',style:'outline',upper:true,words:1}},
- {id:'clean',name:'Clean',look:{font:'montserrat',size:.055,color:'#ffffff',highlight:'#7ee0ff',style:'shadow',upper:false,words:4}},
- {id:'yellow',name:'Lowercase yellow',look:{font:'work',size:.065,color:'#ffd800',highlight:'#ffffff',style:'outline',upper:false,words:2}},
+ {id:'bold',name:'Bold pop',look:{font:'anton',size:.08,color:'#ffffff',highlight:'#ffe600',style:'outline',upper:true,words:3,motion:'pop'}},
+ {id:'khmer-long',name:'Khmer long',look:{font:'kantumruy',size:.052,color:'#ffffff',highlight:'#ffe600',style:'outline',upper:false,words:8,motion:'fade'}},
+ {id:'boxed',name:'Boxed',look:{font:'anton',size:.075,color:'#ffffff',highlight:'#ffe600',style:'box',boxColor:'#000000',upper:true,words:2,motion:'pop'}},
+ {id:'comic',name:'Comic',look:{font:'luckiest',size:.07,color:'#ffffff',highlight:'#4cff6a',style:'outline',upper:true,words:3,motion:'pop'}},
+ {id:'one',name:'One word',look:{font:'bangers',size:.11,color:'#ffffff',highlight:'#ffffff',style:'outline',upper:true,words:1,motion:'pop'}},
+ {id:'clean',name:'Clean',look:{font:'montserrat',size:.055,color:'#ffffff',highlight:'#7ee0ff',style:'shadow',upper:false,words:4,motion:'fade'}},
+ {id:'yellow',name:'Lowercase yellow',look:{font:'work',size:.065,color:'#ffd800',highlight:'#ffffff',style:'outline',upper:false,words:2,motion:'fade'}},
 ];
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const num=(v,a,b,d)=>{const n=Number(v);return Number.isFinite(n)?Math.min(b,Math.max(a,n)):d;};
 /** A caption look from anything (saved drafts, requests): known fonts and styles, numbers clamped. */
 export function cleanCaption(c={}){
  return {font:CUT_FONTS.some(f=>f.id===c.font)?c.font:CAPTION_DEFAULT.font,size:num(c.size,.025,.2,CAPTION_DEFAULT.size),color:hex(c.color)?c.color:CAPTION_DEFAULT.color,highlight:hex(c.highlight)?c.highlight:CAPTION_DEFAULT.highlight,
-  style:['outline','box','shadow'].includes(c.style)?c.style:'outline',boxColor:hex(c.boxColor)?c.boxColor:CAPTION_DEFAULT.boxColor,upper:c.upper!==false,words:Math.round(num(c.words,1,6,3)),x:num(c.x,.05,.95,.5),y:num(c.y,.05,.95,.7)};
+  style:['outline','box','shadow'].includes(c.style)?c.style:'outline',boxColor:hex(c.boxColor)?c.boxColor:CAPTION_DEFAULT.boxColor,upper:c.upper!==false,words:Math.round(num(c.words,1,10,3)),
+  motion:['none','fade','pop','slide'].includes(c.motion)?c.motion:CAPTION_DEFAULT.motion,x:num(c.x,.05,.95,.5),y:num(c.y,.05,.95,.7)};
 }
 
 /** Key of a transcript word for caption corrections (its start, to the hundredth of a second). */

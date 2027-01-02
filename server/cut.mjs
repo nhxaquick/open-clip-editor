@@ -85,10 +85,17 @@ export function captionsAss(parts,segments,caption,{width,height}){
  const c=cleanCaption(caption),f=cutFont(c.font),m=captionMetrics(c,width),margin=Math.round(width*.06);
  const look=c.style==='box'?{bs:3,outline:m.pad,shadow:0,edge:assColor(c.boxColor)}:c.style==='shadow'?{bs:1,outline:0,shadow:m.shadow,edge:'&H00000000&'}:{bs:1,outline:m.bord,shadow:0,edge:'&H00000000&'};
  const lines=[`[Script Info]\nScriptType: v4.00+\nPlayResX: ${width}\nPlayResY: ${height}\nWrapStyle: 1\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,${f.family},${m.ass.toFixed(1)},${assColor(c.color).slice(0,-1)},${assColor(c.color).slice(0,-1)},${look.edge.slice(0,-1)},&H40000000,${f.weight>=700?-1:0},0,0,0,100,100,0,0,${look.bs},${look.outline.toFixed(1)},${look.shadow.toFixed(1)},5,${margin},${margin},0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`];
- const pos=`{\\pos(${Math.round(c.x*width)},${Math.round(c.y*height)})}`,hot=assColor(c.highlight),base=assColor(c.color);let offset=0;
+ const cx=Math.round(c.x*width),cy=Math.round(c.y*height),pos=`{\\pos(${cx},${cy})}`,hot=assColor(c.highlight),base=assColor(c.color);let offset=0;
+ const anim=(k,len)=>{
+  const first=k===0,last=k===len-1,m=c.motion||'none';
+  if(m==='none')return pos;
+  if(m==='fade')return `{\\pos(${cx},${cy})${first||last?`\\fad(${first?140:0},${last?90:0})`:''}}`;
+  if(m==='slide')return `{${first?`\\move(${cx},${cy+20},${cx},${cy},0,150)`:`\\pos(${cx},${cy})`}${first||last?`\\fad(${first?120:0},${last?80:0})`:''}}`;
+  return `{\\pos(${cx},${cy})${first?'\\fscx86\\fscy86\\t(0,85,\\fscx108\\fscy108)\\t(85,170,\\fscx100\\fscy100)':''}${first||last?`\\fad(${first?50:0},${last?60:0})`:''}}`;
+ };
  segments.forEach((s,i)=>{const shift=offset-s.start,limit=offset+(s.end-s.start);
   for(const g of captionGroups(parts[i]||[],{per:c.words,edits:caption.edits||{},upper:c.upper})){g.words.forEach((w,k)=>{const a=Math.max(offset,(k?w.start:g.start)+shift),b=Math.min(limit,(k<g.words.length-1?g.words[k+1].start:g.end)+shift);if(b-a<.02)return;
-   const text=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\c${hot}}${x.text}{\\c${base}}`:x.text).join(' ');lines.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Cap,,0,0,0,,${pos}${text}`);});}
+   const text=g.words.map((x,j)=>j===k&&c.highlight.toLowerCase()!==c.color.toLowerCase()?`{\\c${hot}}${x.text}{\\c${base}}`:x.text).join(' ');lines.push(`Dialogue: 0,${assTime(a)},${assTime(b)},Cap,,0,0,0,,${anim(k,g.words.length)}${text}`);});}
   offset=limit;});
  return lines.join('\n')+'\n';
 }
